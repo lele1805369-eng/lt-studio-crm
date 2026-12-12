@@ -59,6 +59,16 @@ body{margin:0;overflow-x:hidden;overflow-x:clip;max-width:100vw;background:var(-
 @keyframes slin{from{transform:translateX(-100%)}to{transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}
 .bar{height:4px;border-radius:99px;background:rgba(58,50,48,.08);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .4s ease}
 th{color:var(--mut);font-weight:500;font-size:12px}tbody tr{transition:background .15s}tbody tr:hover{background:var(--cream)}
+.wf{display:flex;flex-direction:column;gap:4px}
+.wfs{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid transparent;transition:background-color .2s,border-color .2s}
+.wfs.cur{background:#fff;border-color:rgba(210,154,148,.65);box-shadow:0 1px 3px rgba(210,154,148,.18)}
+.wfc{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(58,50,48,.25);background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:transparent;padding:0;transition:background-color .2s,border-color .2s,color .2s}
+.wfc:hover{border-color:var(--acc)}.wfc.on{background:var(--acc);border-color:var(--acc);color:var(--ink)}
+.wfc:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(210,154,148,.3)}
+.wfn{font-size:11px;color:var(--mut);min-width:14px;text-align:center;margin-top:5px}
+.wfd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wfd .inp{width:auto;min-width:0;padding:5px 8px;font-size:13px}
+.ring{--p:0;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),rgba(58,50,48,.08) 0);display:grid;place-items:center;flex-shrink:0}
+.ring span{width:32px;height:32px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font-size:11px;font-weight:600}
 .col{min-width:230px;flex:1}.scroll{overflow-x:auto;max-width:100%}.grid>*{min-width:0}
 </style>
 </head>
@@ -108,6 +118,25 @@ return <Modal title={init?'עריכת ליד':'ליד חדש'} onClose={onClose}
 <button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת ליד</button></Modal>}
 
 const ACT=PS.slice(0,4);
+const PT={
+edit:{l:'עריכה לפי דרישה',s:[['ממתין לקבלת החומרים'],['בעריכה ראשונית'],['בעריכה משנית'],['בעריכה שלישית'],['נשלח ללקוח']]},
+basic:{l:'חבילת ניהול סושיאל בסיסית',s:[['לאחר סגירה: שליחת שאלון ראשוני'],['ניתוח העסק וקריאייטיב'],['פגישת קריאייטיב עם הלקוח וקביעת יום צילום (לאחר הבאת רעיונות עצמאית)'],['יום צילום','dt','shoot1'],['עריכת תכנים'],['נשלח ללקוח']]},
+adv:{l:'חבילת סושיאל מתקדמת',x:1,s:[['לאחר סגירה: שליחת שאלון ראשוני'],['ניתוח העסק וקריאייטיב'],['פגישת קריאייטיב עם הלקוח וקביעת יום צילום (לאחר הבאת רעיונות עצמאית)'],['יום צילום ראשון','d','shoot1'],['עריכת תכנים'],['נשלח ללקוח']]},
+shoot:{l:'יום צילום בלבד',s:[['קביעת יום צילום','d','shoot1'],['שליחת חומרים']]}};
+const step=(t,f='',key='')=>({id:nid(),t,f,key,done:false,date:'',time:''});
+const mkWf=k=>(PT[k]?.s||[]).map(a=>step(...a));
+const wfSt=w=>{w=w||[];const n=w.length,d=w.filter(s=>s.done).length;return{n,d,pct:n?Math.round(d/n*100):0,cur:w.find(s=>!s.done)}};
+const addShoot2=w=>{const i=w.findIndex(s=>s.key==='shoot1');const n=[...w];n.splice(i<0?n.length:i+1,0,step('יום צילום שני','d','shoot2'));return n};
+const stDate=s=>s.date?fd(s.date)+(s.time?' · '+s.time:''):'';
+
+function Workflow({w,ptype,onChange}){const {cur}=wfSt(w);const set=(id,o)=>onChange(w.map(s=>s.id===id?{...s,...o}:s));
+return <div className="wf">{w.map((s,i)=><div key={s.id} className={'wfs'+(cur&&cur.id===s.id?' cur':'')}>
+<button type="button" className={'wfc'+(s.done?' on':'')} aria-label={(s.done?'בטל סימון: ':'סמן כבוצע: ')+s.t} aria-pressed={s.done} onClick={()=>set(s.id,{done:!s.done})}><I n="check" s={14}/></button>
+<div className="flex-1 min-w-0"><div className="text-sm" style={{lineHeight:1.5,paddingTop:3,...(s.done?{textDecoration:'line-through',color:'var(--mut)'}:{})}}><span className="mut text-xs">{i+1}.</span> {s.t}{cur&&cur.id===s.id&&<span className="tag" style={{marginInlineStart:6,fontSize:11}}>שלב נוכחי</span>}</div>
+{s.f&&s.f.includes('d')&&<div className="wfd"><input type="date" className="inp" aria-label={'תאריך: '+s.t} value={s.date||''} onChange={e=>set(s.id,{date:e.target.value})}/>{s.f.includes('t')&&<input type="time" className="inp" aria-label={'שעה (אופציונלי): '+s.t} title="שעה (אופציונלי)" value={s.time||''} onChange={e=>set(s.id,{time:e.target.value})}/>}{!s.done&&s.date&&<Badge d={s.date} pre=""/>}</div>}</div>
+{s.key==='shoot2'&&<button type="button" className="ico" aria-label="הסרת יום צילום שני" onClick={()=>onChange(w.filter(x=>x.id!==s.id))}><I n="x" s={14}/></button>}</div>)}
+{PT[ptype]?.x&&!w.some(s=>s.key==='shoot2')&&<button type="button" className="btn ghost mt-1 self-start" style={{padding:'4px 12px',fontSize:13}} onClick={()=>onChange(addShoot2(w))}><I n="plus" s={14}/> הוספת יום צילום שני</button>}</div>}
+
 function ClientForm({init,onSave,onClose}){const [v,b]=useForm(init||{name:'',contact:'',pkg:'',renew:'',projects:[]});
 return <Modal title={init?'עריכת לקוחה':'לקוחה חדשה'} onClose={onClose}>
 <F l="שם הלקוחה / העסק"><input className="inp" value={v.name} onChange={b('name')}/></F>
@@ -116,8 +145,12 @@ return <Modal title={init?'עריכת לקוחה':'לקוחה חדשה'} onClose
 <F l="תאריך חידוש"><input type="date" className="inp" value={v.renew||''} onChange={b('renew')}/></F>
 <button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת לקוחה</button></Modal>}
 
-function ProjectForm({init,onSave,onClose}){const [v,b]=useForm(init||{name:'',status:ACT[0],amount:0,paid:false,due:'',done:false,doneDate:'',tasks:[]});
+function ProjectForm({init,onSave,onClose}){const [v,b,setV]=useForm(init||{name:'',ptype:'',wf:[],status:ACT[0],amount:0,paid:false,due:'',done:false,doneDate:'',tasks:[]});
+const pickType=k=>{const w=v.wf||[];if(k===(v.ptype||''))return;if(w.some(s=>s.done||s.date)&&!confirm('החלפת סוג הפרויקט תאפס את שלבי העבודה הנוכחיים. להמשיך?'))return;const auto=!v.name.trim()||Object.values(PT).some(t=>t.l===v.name);setV({...v,ptype:k,wf:mkWf(k),name:auto?(PT[k]?.l||''):v.name})};
+const st=wfSt(v.wf);
 return <Modal title={init?'עריכת פרויקט':'פרויקט חדש'} onClose={onClose}>
+<F l="סוג פרויקט"><select className="inp" value={v.ptype||''} onChange={e=>pickType(e.target.value)}><option value="">ללא – פרויקט כללי</option>{Object.entries(PT).map(([k,t])=><option key={k} value={k}>{t.l}</option>)}</select></F>
+{v.ptype&&(v.wf||[]).length>0&&<div className="cream mb-3"><div className="flex justify-between items-center mb-2"><span className="text-sm font-medium">שלבי עבודה</span><span className="text-xs mut">{st.d}/{st.n} · {st.pct}%</span></div><div className="bar mb-2"><i style={{width:st.pct+'%'}}/></div><Workflow w={v.wf} ptype={v.ptype} onChange={wf=>setV({...v,wf})}/></div>}
 <F l="שם הפרויקט"><input className="inp" value={v.name} onChange={b('name')} placeholder="קמפיין השקה, יום צילום, אתר…"/></F>
 <F l="סטטוס פרויקט"><input className="inp" list="pst" value={v.status} onChange={b('status')}/><datalist id="pst">{ACT.map(x=><option key={x} value={x}/>)}</datalist></F>
 <div className="grid grid-cols-2 gap-3"><F l="סכום (₪)"><input type="number" className="inp" value={v.amount} onChange={b('amount')}/></F>
@@ -158,7 +191,7 @@ const data=MON.map((_,i)=>{const r=rev[i];return r?{c:+r.c||0,e:+r.e||0}:i===new
 const open=leads.filter(l=>l.status!==LS[4]&&l.status!==LS[5]);
 const fu=open.filter(l=>l.follow&&diff(l.follow)<=0);
 const tasks=clients.flatMap(c=>c.projects.filter(p=>!p.done).flatMap(p=>p.tasks.filter(t=>!t.done).map(t=>({...t,c:c.name+' · '+p.name}))));
-const tDue=[...tasks.filter(t=>diff(t.due)<=3),...AP.filter(p=>p.due&&diff(p.due)<=3).map(p=>({id:'p'+p.id,t:'דדליין פרויקט: '+p.name,due:p.due,c:p.c}))].sort((a,b)=>a.due.localeCompare(b.due));
+const tDue=[...tasks.filter(t=>diff(t.due)<=3),...AP.filter(p=>p.due&&diff(p.due)<=3).map(p=>({id:'p'+p.id,t:'דדליין פרויקט: '+p.name,due:p.due,c:p.c})),...AP.flatMap(p=>(p.wf||[]).filter(s=>!s.done&&s.date&&diff(s.date)<=3).map(s=>({id:'w'+s.id,t:s.t,due:s.date,c:p.c+' · '+p.name})))].sort((a,b)=>a.due.localeCompare(b.due));
 const ren=clients.filter(c=>diff(c.renew)<=14).sort((a,b)=>a.renew.localeCompare(b.renew));
 const kp=[['הכנסות החודש',ils(paid),`צפוי ${ils(exp)}`],['לקוחות פעילים',clients.filter(c=>c.projects.some(p=>!p.done)).length,`${AP.length} פרויקטים פעילים`],['לידים פתוחים',open.length,`שווי ${ils(open.reduce((a,l)=>a+(+l.value||0),0))}`],['להיום',fu.length+tasks.filter(t=>diff(t.due)<=0).length,'פולואפים ומשימות']];
 return <div className="space-y-4">
@@ -205,7 +238,7 @@ return <div>
 {csv&&<CsvModal title="ייצוא לידים" text={csv} onClose={()=>setCsv(null)}/>}</div>}
 
 function Clients({clients,setClients,q,f}){
-const [form,setForm]=useState(null),[pf,setPf]=useState(null),[tf,setTf]=useState(null),[csv,setCsv]=useState(null),[tabs,setTabs]=useState({});
+const [form,setForm]=useState(null),[pf,setPf]=useState(null),[tf,setTf]=useState(null),[csv,setCsv]=useState(null),[tabs,setTabs]=useState({}),[wfo,setWfo]=useState({});
 const act=c=>c.projects.filter(p=>!p.done),don=c=>c.projects.filter(p=>p.done);
 const stats=[...new Set([...ACT,...clients.flatMap(c=>act(c).map(p=>p.status))])];
 const list=clients.filter(c=>(c.name+(c.pkg||'')+c.projects.map(p=>p.name).join(' ')).includes(q)&&(!f||act(c).some(p=>p.status===f)));
@@ -219,7 +252,7 @@ const rows=clients.flatMap(c=>c.projects.length?c.projects.map(p=>({c,p})):[{c,p
 const sm={padding:'4px 12px',fontSize:13};
 return <div>
 <div className="flex flex-wrap gap-2 items-center mb-4"><span className="text-sm mut">{list.length} לקוחות</span><span className="flex-1"/>
-<button className="btn ghost" onClick={()=>setCsv(csvOf(rows,[['לקוחה',r=>r.c.name],['פרטי קשר',r=>r.c.contact],['חבילה',r=>r.c.pkg],['חידוש',r=>r.c.renew],['פרויקט',r=>r.p.name],['סטטוס',r=>r.p.done?'הושלם':r.p.status],['סכום',r=>r.p.amount],['תשלום',r=>r.p.name?(r.p.paid?'שולם':'ממתין'):''],['דדליין',r=>r.p.due],['תאריך סיום',r=>r.p.doneDate],['משימות פתוחות',r=>(r.p.tasks||[]).filter(t=>!t.done).length]]))}><I n="dl"/> CSV</button>
+<button className="btn ghost" onClick={()=>setCsv(csvOf(rows,[['לקוחה',r=>r.c.name],['פרטי קשר',r=>r.c.contact],['חבילה',r=>r.c.pkg],['חידוש',r=>r.c.renew],['פרויקט',r=>r.p.name],['סוג פרויקט',r=>PT[r.p.ptype]?.l||''],['שלב נוכחי',r=>r.p.wf&&r.p.wf.length?(wfSt(r.p.wf).cur?.t||'הושלמו כל השלבים'):''],['סטטוס',r=>r.p.done?'הושלם':r.p.status],['סכום',r=>r.p.amount],['תשלום',r=>r.p.name?(r.p.paid?'שולם':'ממתין'):''],['דדליין',r=>r.p.due],['תאריך סיום',r=>r.p.doneDate],['משימות פתוחות',r=>(r.p.tasks||[]).filter(t=>!t.done).length]]))}><I n="dl"/> CSV</button>
 <button className="btn" onClick={()=>setForm({})}><I n="plus"/> לקוחה חדשה</button></div>
 {!list.length&&<div className="card text-center opacity-70">לא נמצאו לקוחות. הוסיפו לקוחה חדשה או הפכו ליד ללקוחה.</div>}
 <div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(c=>{const A=act(c),D=don(c),tab=tabs[c.id]||'a',total=D.reduce((a,p)=>a+(+p.amount||0),0);return <div key={c.id} className="card">
@@ -232,7 +265,14 @@ return <div>
 {A.map(p=>{const open=p.tasks.filter(t=>!t.done).length,tot=p.tasks.length,pct=tot?Math.round((tot-open)/tot*100):0;return <div key={p.id} className="cream">
 <div className="flex justify-between items-start gap-2"><div className="font-medium" style={{cursor:'pointer'}} onClick={()=>setPf({cid:c.id,...p})}>{p.name}</div><div className="whitespace-nowrap"><button className="ico" aria-label="עריכת פרויקט" onClick={()=>setPf({cid:c.id,...p})}><I n="pen"/></button><button className="ico" aria-label="מחיקת פרויקט" onClick={()=>upd(c.id,x=>({...x,projects:x.projects.filter(y=>y.id!==p.id)}))}><I n="trash"/></button></div></div>
 <div className="flex flex-wrap gap-2 mt-2 items-center"><select className="tag" value={p.status} onChange={e=>updP(c.id,p.id,x=>({...x,status:e.target.value}))}>{[...new Set([...ACT,p.status])].map(x=><option key={x}>{x}</option>)}</select><span className="font-medium text-sm">{ils(p.amount)}</span>{paidTag(c,p)}<Badge d={p.due} pre="דדליין "/></div>
-{tot>0&&<div className="mt-3"><div className="flex justify-between text-xs mut mb-1"><span>התקדמות</span><span>{tot-open}/{tot} משימות · {pct}%</span></div><div className="bar"><i style={{width:pct+'%'}}/></div></div>}
+{p.ptype&&(p.wf||[]).length>0&&(()=>{const st=wfSt(p.wf),o=!!wfo[p.id],setW=wf=>updP(c.id,p.id,x=>({...x,wf}));return <div className="mt-3 pt-3" style={{borderTop:'1px solid rgba(58,50,48,.1)'}}>
+<div className="flex items-center gap-3"><div className="ring" style={{'--p':st.pct}} aria-label={`התקדמות ${st.pct}%`}><span>{st.pct}%</span></div>
+<div className="flex-1 min-w-0"><div className="text-xs mut">{PT[p.ptype]?.l||'סוג פרויקט'} · {st.d}/{st.n} שלבים</div>
+<div className="text-sm font-medium" style={{lineHeight:1.4}}>{st.cur?<>שלב נוכחי: {st.cur.t}{stDate(st.cur)&&<span className="mut font-normal"> ({stDate(st.cur)})</span>}</>:<span style={{color:'#4C7A47'}}>✓ כל השלבים הושלמו</span>}</div></div></div>
+<div className="bar mt-2"><i style={{width:st.pct+'%'}}/></div>
+<div className="flex flex-wrap gap-2 mt-2">{st.cur&&<button className="btn" style={sm} onClick={()=>setW(p.wf.map(s=>s.id===st.cur.id?{...s,done:true}:s))}><I n="check" s={14}/> סיימתי את השלב</button>}<button className="btn ghost" style={sm} aria-expanded={o} onClick={()=>setWfo({...wfo,[p.id]:!o})}>{o?'הסתר שלבים':'כל השלבים'}</button></div>
+{o&&<div className="mt-2"><Workflow w={p.wf} ptype={p.ptype} onChange={setW}/></div>}</div>})()}
+{tot>0&&<div className="mt-3"><div className="flex justify-between text-xs mut mb-1"><span>התקדמות משימות</span><span>{tot-open}/{tot} משימות · {pct}%</span></div><div className="bar"><i style={{width:pct+'%'}}/></div></div>}
 <div className="mt-3 pt-2" style={{borderTop:'1px solid rgba(58,50,48,.1)'}}><div className="flex justify-between items-center"><span className="text-sm font-medium">מה נשאר לי לעשות ({open})</span><button className="ico" style={{opacity:1}} onClick={()=>setTf({cid:c.id,pid:p.id})} aria-label="משימה חדשה"><I n="plus" s={18}/></button></div>
 {!p.tasks.length&&<p className="text-sm opacity-60">אין משימות עדיין.</p>}
 {[...p.tasks].sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')).map(t=><div key={t.id} className="flex items-center gap-2 py-1.5 text-sm">
