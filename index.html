@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LT STUDIO · CRM</title>
+<meta name="claude:search" content="מערכת CRM בעברית לסטודיו קריאייטיב: לוח בקרה עם גרף הכנסות, צנרת לידים בתצוגת קנבן וטבלה, וניהול לקוחות עם משימות ודדליינים. עיצוב ורוד-נודה ופחם, מתחיל ריק ומתעדכן לפי הנתונים שלך. דומה ל-Notion או HubSpot קטן.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8D8D5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LT STUDIO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#FAF7F6;--side:#F3E7E4;--card:#fff;--cream:#FBF8F7;--ink:#3A3230;--mut:#7A6F6D;--acc:#D29A94;--line:rgba(58,50,48,.1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-x:hidden;max-width:100vw}
+body{margin:0;overflow-x:hidden;overflow-x:clip;max-width:100vw;background:var(--bg);color:var(--ink);font-family:'Heebo',Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.serif{font-family:'Heebo',Arial,sans-serif;font-weight:600;letter-spacing:-.01em}
+.logo{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;letter-spacing:.22em;direction:ltr;text-align:right;line-height:1}
+.sub{direction:ltr;text-align:right;font-size:10.5px;letter-spacing:.12em;color:var(--mut);margin-top:7px;font-style:italic}
+.mut,.opacity-70,.opacity-60,.opacity-50{opacity:1!important;color:var(--mut)}
+.card{min-width:0;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 2px rgba(58,50,48,.04);transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+.hov{cursor:pointer;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .2s}.hov:hover{border-color:rgba(210,154,148,.7);box-shadow:0 6px 18px rgba(58,50,48,.07);transform:translateY(-1px)}
+.cream{background:var(--cream);border:1px solid rgba(58,50,48,.07);border-radius:10px;padding:12px;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}.cream:hover{border-color:rgba(210,154,148,.5)}
+.btn{background:var(--acc);color:var(--ink);border-radius:8px;padding:7px 14px;font-weight:500;display:inline-flex;gap:6px;align-items:center;cursor:pointer;border:0;font-size:14px;font-family:inherit;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn:hover{background:#C98B84}.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.ghost:hover{background:var(--cream)}
+.ico{background:transparent;border:0;cursor:pointer;color:var(--mut);padding:4px;border-radius:6px;display:inline-flex;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}.ico:hover{background:rgba(58,50,48,.06);color:var(--ink)}
+.inp{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font:inherit;font-size:14px;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+.inp:focus,.btn:focus-visible,.ico:focus-visible,.nav:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(210,154,148,.25)}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;line-height:1.6;background:rgba(210,154,148,.15);color:#8F5650;border:0;font-family:inherit}
+.tag::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag:has(svg)::before,select.tag::before{display:none}select.tag{padding:2px 8px;cursor:pointer}
+.ok{background:rgba(95,140,90,.14);color:#4C7A47}.warn{background:rgba(181,72,63,.12);color:#A03E35}
+.tab{padding:5px 12px;border-radius:7px;cursor:pointer;font-weight:500;font-size:13px;border:0;background:transparent;color:var(--mut);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-family:inherit;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+.tab:hover{color:var(--ink)}.tab.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(58,50,48,.05)}
+.side{background:var(--side);border-left:1px solid rgba(58,50,48,.08)}
+@media(max-width:767px){.side{border-left:0;border-bottom:1px solid rgba(58,50,48,.08)}}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:500;font-size:14px;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s;white-space:nowrap;width:auto;flex-shrink:0}
+@media(min-width:768px){.nav{width:100%}}
+.nav:hover{background:rgba(255,255,255,.55);color:var(--ink)}.nav.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(58,50,48,.08),0 1px 2px rgba(58,50,48,.04)}.nav.on svg{color:var(--acc)}
+.cnt{font-size:12px;color:var(--mut);background:rgba(58,50,48,.06);border-radius:999px;padding:0 7px}
+.menu{position:absolute;top:calc(100% + 6px);right:0;min-width:190px;z-index:40;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(58,50,48,.1);padding:4px}
+.menu button{display:flex;gap:8px;align-items:center;width:100%;text-align:right;padding:8px 10px;border-radius:6px;border:0;background:transparent;cursor:pointer;font:inherit;font-size:14px;color:var(--ink);transition:background-color .15s,color .15s}.menu button:hover:not(:disabled){background:var(--cream)}.menu button:disabled{opacity:.4;cursor:not-allowed}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(250,247,246,.88);backdrop-filter:blur(8px);border-bottom:1px solid rgba(58,50,48,.08)}
+.ovl{overflow:hidden;background:rgba(58,50,48,.25);backdrop-filter:blur(2px);animation:fade .2s}
+.drawer{position:fixed;left:0;top:0;bottom:0;width:100%;max-width:440px;background:#fff;border-right:1px solid var(--line);box-shadow:0 0 40px rgba(58,50,48,.12);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .25s ease;will-change:transform;right:auto;padding-top:env(safe-area-inset-top,0px)}
+.drawer.open{transform:translateX(0)}
+.dh{border-bottom:1px solid rgba(58,50,48,.08)}
+@keyframes slin{from{transform:translateX(-100%)}to{transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{height:4px;border-radius:99px;background:rgba(58,50,48,.08);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .4s ease}
+th{color:var(--mut);font-weight:500;font-size:12px}tbody tr{transition:background .15s}tbody tr:hover{background:var(--cream)}
+.col{min-width:230px;flex:1}.scroll{overflow-x:auto;max-width:100%}.grid>*{min-width:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useMemo}=React;
+const P={plus:"M5 12h14M12 5v14",search:"M21 21l-4.3-4.3M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",grid:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",funnel:"M22 3H2l8 9.5V19l4 2v-8.5z",pen:"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z",trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"};
+const I=({n,s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
+const iso=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+const TODAY=iso(0);
+const diff=d=>Math.round((new Date(d)-new Date(TODAY))/864e5);
+const ils=n=>'₪'+Number(n||0).toLocaleString('he-IL');
+const fd=d=>d?new Date(d).toLocaleDateString('he-IL',{day:'numeric',month:'short'}):'—';
+const LS=['ליד חדש','שיחת היכרות','הצעת מחיר','פולואפ','נסגר (הצלחה)','לא רלוונטי'];
+const PS=['בתכנון','בצילומים','בעריכה','ממתין לאישור לקוח','הושלם'];
+const PRODUCTS=['עריכת וידיאו בודדת (סרטון 1)','חבילת עריכת וידיאו','חבילת ניהול סושיאל בסיסית','חבילת ניהול סושיאל מורחבת','אימונים אישיים','אימונים קבוצתיים'];
+const VID='חבילת עריכת וידיאו';
+const prodLabel=l=>!l.product?'':l.product===VID&&+l.videos>0?`${l.product} (${+l.videos===1?'סרטון אחד':l.videos+' סרטונים'})`:l.product;
+const MON=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
+let uid=Date.now();const nid=()=>++uid;
+const migrate=cs=>cs.map(c=>c.projects?c:{id:c.id,name:c.name,contact:'',pkg:c.pkg||'',renew:c.renew||'',projects:[{id:nid(),name:c.pkg||c.name,status:c.status||PS[0],amount:+c.amount||0,paid:!!c.paid,due:'',done:c.status==='הושלם',doneDate:c.status==='הושלם'?TODAY:'',tasks:c.tasks||[]}]});
+const load=(k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f()}catch(e){return f()}};
+const dueCls=d=>diff(d)<=0?'warn':diff(d)<=3?'':'';
+const Badge=({d,pre})=>{if(!d)return null;const n=diff(d);const late=n<0,now=n===0,soon=n>0&&n<=3;return <span className={'tag '+((late||now)?'warn':soon?'':'')} style={soon?{background:'rgba(200,140,40,.14)',color:'#8A5A12'}:{}}><I n="cal" s={11}/> {pre}{late?` באיחור ${-n} ימים`:now?' היום':soon?` בעוד ${n} ימים`:' '+fd(d)}</span>};
+
+function Modal({title,onClose,children}){const [on,setOn]=useState(false);useEffect(()=>{const t=setTimeout(()=>setOn(true),20);return()=>clearTimeout(t)},[]);useEffect(()=>{const h=e=>e.key==='Escape'&&onClose();window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[]);
+return <div className="fixed inset-0 z-50 ovl" onMouseDown={e=>e.target===e.currentTarget&&onClose()}>
+<aside className={'drawer'+(on?' open':'')} role="dialog" aria-label={title}><div className="flex justify-between items-center px-6 py-4 dh"><h3 className="serif text-lg">{title}</h3><button className="ico" onClick={onClose} aria-label="סגירה"><I n="x" s={20}/></button></div><div className="px-6 py-5 overflow-y-auto flex-1">{children}</div></aside></div>}
+function PickClient({clients,onPick,onClose}){const [id,setId]=useState(clients[0]?.id);
+return <Modal title="בחירת לקוחה" onClose={onClose}><F l="לאיזו לקוחה להוסיף פרויקט?"><select className="inp" value={id} onChange={e=>setId(+e.target.value)}>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></F><button className="btn w-full justify-center" onClick={()=>onPick(id)}>המשך</button></Modal>}
+const F=({l,children})=><label className="block mb-3 text-sm"><span className="block mb-1 opacity-70">{l}</span>{children}</label>;
+
+function useForm(init){const [v,s]=useState(init);return [v,k=>e=>s({...v,[k]:e.target.type==='number'?+e.target.value:e.target.value}),s]}
+
+function LeadForm({init,onSave,onClose}){const [v,b,setV]=useForm(init||{name:'',contact:'',source:'',product:'',videos:'',notes:'',status:LS[0],follow:'',value:0});
+return <Modal title={init?'עריכת ליד':'ליד חדש'} onClose={onClose}>
+<F l="שם מלא"><input className="inp" value={v.name} onChange={b('name')}/></F>
+<F l="פרטי קשר (טלפון / אימייל / אינסטגרם)"><input className="inp" value={v.contact} onChange={b('contact')}/></F>
+<div className="grid grid-cols-2 gap-3"><F l="מקור הגעה"><input className="inp" list="srcs" value={v.source} onChange={b('source')} placeholder="הקלידו או בחרו"/><datalist id="srcs">{['אינסטגרם','המלצה','אתר','לינקדאין','גוגל'].map(x=><option key={x} value={x}/>)}</datalist></F>
+<F l="שלב"><select className="inp" value={v.status} onChange={b('status')}>{LS.map(x=><option key={x}>{x}</option>)}</select></F>
+<F l="תאריך פולואפ"><input type="date" className="inp" value={v.follow} onChange={b('follow')}/></F>
+<F l="שווי עסקה (₪)"><input type="number" className="inp" value={v.value} onChange={b('value')}/></F></div>
+<F l="מוצר / שירות מבוקש"><select className="inp" value={v.product||''} onChange={e=>setV({...v,product:e.target.value,videos:e.target.value===VID?v.videos:''})}><option value="">לא נבחר</option>{PRODUCTS.map(x=><option key={x}>{x}</option>)}</select></F>
+{v.product===VID&&<F l="מספר סרטונים בחבילה"><div className="flex gap-1 mb-2">{[3,5,10].map(n=><button type="button" key={n} className={'tab '+(+v.videos===n?'on':'')} onClick={()=>setV({...v,videos:n})}>{n}</button>)}</div><input type="number" min="1" className="inp" value={v.videos||''} onChange={b('videos')} placeholder="או הזנה חופשית"/></F>}
+<F l="הערות"><textarea rows="3" className="inp" value={v.notes} onChange={b('notes')}/></F>
+<button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת ליד</button></Modal>}
+
+const ACT=PS.slice(0,4);
+function ClientForm({init,onSave,onClose}){const [v,b]=useForm(init||{name:'',contact:'',pkg:'',renew:'',projects:[]});
+return <Modal title={init?'עריכת לקוחה':'לקוחה חדשה'} onClose={onClose}>
+<F l="שם הלקוחה / העסק"><input className="inp" value={v.name} onChange={b('name')}/></F>
+<F l="פרטי קשר"><input className="inp" value={v.contact||''} onChange={b('contact')} placeholder="טלפון / אימייל / אינסטגרם"/></F>
+<F l="סוג התקשרות / חבילה"><input className="inp" value={v.pkg||''} onChange={b('pkg')} placeholder="ריטיינר, שותפות, פרויקטים לפי דרישה…"/></F>
+<F l="תאריך חידוש"><input type="date" className="inp" value={v.renew||''} onChange={b('renew')}/></F>
+<button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת לקוחה</button></Modal>}
+
+function ProjectForm({init,onSave,onClose}){const [v,b]=useForm(init||{name:'',status:ACT[0],amount:0,paid:false,due:'',done:false,doneDate:'',tasks:[]});
+return <Modal title={init?'עריכת פרויקט':'פרויקט חדש'} onClose={onClose}>
+<F l="שם הפרויקט"><input className="inp" value={v.name} onChange={b('name')} placeholder="קמפיין השקה, יום צילום, אתר…"/></F>
+<F l="סטטוס פרויקט"><input className="inp" list="pst" value={v.status} onChange={b('status')}/><datalist id="pst">{ACT.map(x=><option key={x} value={x}/>)}</datalist></F>
+<div className="grid grid-cols-2 gap-3"><F l="סכום (₪)"><input type="number" className="inp" value={v.amount} onChange={b('amount')}/></F>
+<F l="סטטוס תשלום"><select className="inp" value={v.paid?'1':'0'} onChange={e=>b('paid')({target:{value:e.target.value==='1'}})}><option value="1">שולם</option><option value="0">ממתין לתשלום</option></select></F></div>
+<F l="תאריך דדליין"><input type="date" className="inp" value={v.due||''} onChange={b('due')}/></F>
+<button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת פרויקט</button></Modal>}
+
+function TaskForm({init,onSave,onClose}){const [v,b]=useForm(init||{t:'',due:'',done:false});
+return <Modal title={init?'עריכת משימה':'משימה חדשה'} onClose={onClose}>
+<F l="מה צריך לעשות"><input className="inp" value={v.t} onChange={b('t')} placeholder="עריכת רילס, כתיבת קופי, תיקונים…"/></F>
+<F l="דדליין"><input type="date" className="inp" value={v.due} onChange={b('due')}/></F>
+<button className="btn w-full justify-center" disabled={!v.t.trim()} onClick={()=>onSave(v)}>שמירת משימה</button></Modal>}
+
+function RevForm({data,onSave,onClose}){const [v,s]=useState(data.map(d=>({c:d.c,e:d.e})));
+const set=(i,k)=>e=>s(v.map((r,j)=>j===i?{...r,[k]:+e.target.value}:r));
+return <Modal title="עריכת הכנסות חודשיות" onClose={onClose}><p className="text-sm opacity-70 mb-3">הזינו בש"ח את ההכנסה שנסגרה בפועל ואת ההכנסה הצפויה לכל חודש. עד לשמירה ידנית, החודש הנוכחי מחושב אוטומטית מהלקוחות.</p>
+<div className="grid grid-cols-3 gap-2 text-sm items-center"><span/><span className="opacity-70">בפועל</span><span className="opacity-70">צפוי</span>{MON.map((m,i)=><React.Fragment key={i}><span>{m}</span><input type="number" className="inp" value={v[i].c} onChange={set(i,'c')}/><input type="number" className="inp" value={v[i].e} onChange={set(i,'e')}/></React.Fragment>)}</div>
+<button className="btn w-full justify-center mt-4" onClick={()=>onSave(v)}>שמירה</button></Modal>}
+
+function Chart({data,onEdit}){const [m,setM]=useState('both');const W=640,H=230,base=200,max=Math.max(...data.map(d=>d.e),1)*1.1;const bw=m==='both'?15:26;
+return <div className="card"><div className="flex flex-wrap justify-between items-center gap-2 mb-3"><div className="flex items-center gap-2"><h3 className="serif text-xl font-bold">הכנסות חודשיות · {new Date().getFullYear()}</h3><button className="ico" style={{opacity:1}} onClick={onEdit} aria-label="עריכת הכנסות"><I n="pen"/></button></div>
+<div className="flex gap-1">{[['both','הכל'],['closed','בפועל'],['exp','צפוי']].map(([k,l])=><button key={k} className={'tab '+(m===k?'on':'')} style={{padding:'4px 12px',fontSize:13}} onClick={()=>setM(k)}>{l}</button>)}</div></div>
+<svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="גרף הכנסות חודשיות">
+{[0,.5,1].map(f=><line key={f} x1="0" x2={W} y1={base-f*(base-20)} y2={base-f*(base-20)} stroke="#3A3230" strokeOpacity=".08"/>)}
+{data.map((d,i)=>{const x=i*(W/12)+(W/12)/2,h=v=>v/max*(base-10);return <g key={i}>
+{m!=='closed'&&<rect x={m==='both'?x-bw-1:x-bw/2} y={base-h(d.e)} width={bw} height={h(d.e)} rx="3" fill="#E8D8D5" stroke="#D29A94" strokeDasharray="3 2"><title>צפוי: {ils(d.e)}</title></rect>}
+{m!=='exp'&&<rect x={m==='both'?x+1:x-bw/2} y={base-h(d.c)} width={bw} height={h(d.c)} rx="3" fill="#D29A94"><title>בפועל: {ils(d.c)}</title></rect>}
+<text x={x} y={base+18} textAnchor="middle" fontSize="11" fill="#3A3230" opacity=".7">{MON[i]}</text></g>})}</svg>
+<div className="flex gap-4 text-xs opacity-70 mt-1"><span>■ <span style={{color:'#D29A94'}}>נסגר בפועל</span></span><span>▢ צפוי</span></div></div>}
+
+function Dashboard({leads,clients,rev,setRev}){
+const [revForm,setRevForm]=useState(false);
+const AP=clients.flatMap(c=>c.projects.filter(p=>!p.done).map(p=>({...p,c:c.name})));
+const mk=TODAY.slice(0,7);
+const rel=clients.flatMap(c=>c.projects).filter(p=>!p.done||(p.doneDate||'').slice(0,7)===mk);
+const paid=rel.filter(p=>p.paid).reduce((a,p)=>a+(+p.amount||0),0),exp=rel.reduce((a,p)=>a+(+p.amount||0),0);
+const data=MON.map((_,i)=>{const r=rev[i];return r?{c:+r.c||0,e:+r.e||0}:i===new Date().getMonth()?{c:paid,e:Math.max(exp,paid)}:{c:0,e:0}});
+const open=leads.filter(l=>l.status!==LS[4]&&l.status!==LS[5]);
+const fu=open.filter(l=>l.follow&&diff(l.follow)<=0);
+const tasks=clients.flatMap(c=>c.projects.filter(p=>!p.done).flatMap(p=>p.tasks.filter(t=>!t.done).map(t=>({...t,c:c.name+' · '+p.name}))));
+const tDue=[...tasks.filter(t=>diff(t.due)<=3),...AP.filter(p=>p.due&&diff(p.due)<=3).map(p=>({id:'p'+p.id,t:'דדליין פרויקט: '+p.name,due:p.due,c:p.c}))].sort((a,b)=>a.due.localeCompare(b.due));
+const ren=clients.filter(c=>diff(c.renew)<=14).sort((a,b)=>a.renew.localeCompare(b.renew));
+const kp=[['הכנסות החודש',ils(paid),`צפוי ${ils(exp)}`],['לקוחות פעילים',clients.filter(c=>c.projects.some(p=>!p.done)).length,`${AP.length} פרויקטים פעילים`],['לידים פתוחים',open.length,`שווי ${ils(open.reduce((a,l)=>a+(+l.value||0),0))}`],['להיום',fu.length+tasks.filter(t=>diff(t.due)<=0).length,'פולואפים ומשימות']];
+return <div className="space-y-4">
+{!leads.length&&!clients.length&&<div className="card text-center"><p className="serif text-xl font-bold mb-1">המערכת ריקה ומוכנה</p><p className="text-sm opacity-70">הוסיפו ליד בלשונית "לידים" או לקוח בלשונית "לקוחות". את ההכנסות החודשיות מזינים בעט שליד הגרף.</p></div>}
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{kp.map(([a,b,c])=><div key={a} className="card"><div className="text-sm opacity-70">{a}</div><div className="serif text-3xl font-bold my-1">{b}</div><div className="text-xs opacity-60">{c}</div></div>)}</div>
+<Chart data={data} onEdit={()=>setRevForm(true)}/>{revForm&&<RevForm data={data} onSave={r=>{setRev(r);setRevForm(false)}} onClose={()=>setRevForm(false)}/>}
+<div className="card"><h3 className="serif text-xl font-bold mb-3 flex gap-2 items-center"><I n="bell" s={18}/> תזכורות</h3>
+<div className="grid md:grid-cols-3 gap-4">
+<div><div className="text-sm font-medium mb-2">לידים לפולואפ</div>{fu.length?fu.map(l=><div key={l.id} className="cream mb-2 text-sm"><div className="font-medium">{l.name}</div><div className="flex justify-between items-center mt-1"><Badge d={l.follow} pre=""/><span className="opacity-60">{ils(l.value)}</span></div></div>):<p className="text-sm opacity-60">אין פולואפים דחופים.</p>}</div>
+<div><div className="text-sm font-medium mb-2">משימות קרובות</div>{tDue.length?tDue.map(t=><div key={t.id} className="cream mb-2 text-sm"><div className="font-medium">{t.t}</div><div className="flex justify-between items-center mt-1"><Badge d={t.due} pre=""/><span className="opacity-60">{t.c}</span></div></div>):<p className="text-sm opacity-60">אין משימות דחופות.</p>}</div>
+<div><div className="text-sm font-medium mb-2">חידושי חבילות</div>{ren.length?ren.map(c=><div key={c.id} className="cream mb-2 text-sm"><div className="font-medium">{c.name}</div><div className="mt-1"><Badge d={c.renew} pre="חידוש "/></div></div>):<p className="text-sm opacity-60">אין חידושים ב-14 הימים הקרובים.</p>}</div>
+</div></div></div>}
+
+function csvOf(rows,cols){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return '\ufeff'+[cols.map(c=>q(c[0])).join(','),...rows.map(r=>cols.map(c=>q(c[1](r))).join(','))].join('\n')}
+function CsvModal({title,text,onClose}){const [ok,setOk]=useState(false);
+return <Modal title={title} onClose={onClose}><p className="text-sm opacity-70 mb-2">העתיקו והדביקו ל-Excel או לקובץ ‎.csv (קידוד UTF-8).</p><textarea readOnly rows="9" className="inp" style={{direction:'ltr',fontSize:12}} value={text} onFocus={e=>e.target.select()}/>
+<button className="btn w-full justify-center mt-3" onClick={()=>{try{navigator.clipboard.writeText(text.replace('\ufeff','')).then(()=>setOk(true))}catch(e){}}}>{ok?'הועתק ✓':'העתקת CSV'}</button></Modal>}
+
+function Leads({leads,setLeads,toClient,q,f}){
+const shown=leads.filter(l=>((l.name||'')+(l.contact||'')+(l.notes||'')+(l.source||'')+prodLabel(l)).toLowerCase().includes(q.toLowerCase())&&(!f||l.status===f));
+const [view,setView]=useState('kanban'),[form,setForm]=useState(null),[csv,setCsv]=useState(null),[drag,setDrag]=useState(null);
+const save=v=>{setLeads(v.id?leads.map(l=>l.id===v.id?v:l):[...leads,{...v,id:nid()}]);setForm(null)};
+const move=(id,st)=>setLeads(leads.map(l=>l.id===id?{...l,status:st}:l));
+const Card=l=>{const hot=l.follow&&diff(l.follow)<=0&&l.status!==LS[4]&&l.status!==LS[5];
+return <div key={l.id} draggable onDragStart={()=>setDrag(l.id)} className="card hov" onClick={()=>setForm(l)} style={{padding:12,borderRight:hot?'3px solid #B5483F':'3px solid transparent',cursor:'grab'}}>
+<div className="flex justify-between"><div className="font-medium">{l.name}</div><div className="whitespace-nowrap" onClick={e=>e.stopPropagation()}><button className="ico" aria-label="עריכה" onClick={()=>setForm(l)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>setLeads(leads.filter(x=>x.id!==l.id))}><I n="trash"/></button></div></div>
+<div className="text-xs opacity-70 mt-1" style={{wordBreak:'break-word'}}>{l.contact}</div>
+<div className="text-xs mt-2 opacity-80">{l.notes}</div>
+<div className="flex flex-wrap gap-1 mt-2">{prodLabel(l)&&<span className="tag">{prodLabel(l)}</span>}<span className="tag">{l.source}</span><span className="tag">{ils(l.value)}</span>{l.follow&&<Badge d={l.follow} pre="פולואפ "/>}</div>
+{!l.converted&&l.status!==LS[5]&&<button className="btn mt-3" style={{padding:'4px 12px',fontSize:13}} onClick={e=>{e.stopPropagation();toClient(l)}}><I n="check" s={14}/> הפוך ללקוח</button>}
+{l.converted&&<span className="tag ok mt-3">הפך ללקוח</span>}</div>};
+return <div>
+<div className="flex flex-wrap gap-2 justify-between items-center mb-4"><div className="flex gap-1">{[['kanban','קנבן'],['table','טבלה']].map(([k,l])=><button key={k} className={'tab '+(view===k?'on':'')} onClick={()=>setView(k)}>{l}</button>)}</div>
+<div className="flex gap-2"><button className="btn ghost" onClick={()=>setCsv(csvOf(leads,[['שם',r=>r.name],['קשר',r=>r.contact],['מקור',r=>r.source],['שלב',r=>r.status],['פולואפ',r=>r.follow],['מוצר',r=>prodLabel(r)],['שווי',r=>r.value],['הערות',r=>r.notes]]))}><I n="dl"/> CSV</button><button className="btn" onClick={()=>setForm({})}><I n="plus"/> ליד חדש</button></div></div>
+{view==='kanban'?<div className="scroll pb-3"><div className="flex gap-3" style={{minWidth:LS.length*240}}>{LS.map(s=>{const L=shown.filter(l=>l.status===s);return <div key={s} className="col" onDragOver={e=>e.preventDefault()} onDrop={()=>{drag&&move(drag,s);setDrag(null)}}>
+<div className="flex justify-between items-center mb-2 px-1"><span className="font-medium text-sm">{s}</span><span className="tag">{L.length} · {ils(L.reduce((a,l)=>a+(+l.value||0),0))}</span></div>
+<div className="space-y-2 rounded-xl p-1" style={{background:'rgba(243,231,228,.5)',minHeight:90}}>{L.map(Card)}</div></div>})}</div></div>
+:<div className="card scroll" style={{padding:0}}><table className="w-full text-sm" style={{minWidth:920}}><thead><tr className="text-right" style={{background:'#FBF8F7'}}>{['שם','קשר','מקור','מוצר / שירות','שלב','פולואפ','שווי',''].map(h=><th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead><tbody>
+{shown.map(l=><tr key={l.id} className="border-t" style={{borderColor:'rgba(58,50,48,.08)'}}><td className="p-3 font-medium" style={{cursor:'pointer'}} onClick={()=>setForm(l)}>{l.name}</td><td className="p-3 opacity-70">{l.contact}</td><td className="p-3">{l.source}</td><td className="p-3">{prodLabel(l)?<span className="tag">{prodLabel(l)}</span>:'—'}</td>
+<td className="p-3"><select className="inp" style={{padding:'4px 6px'}} value={l.status} onChange={e=>move(l.id,e.target.value)}>{LS.map(x=><option key={x}>{x}</option>)}</select></td>
+<td className="p-3">{l.follow?<Badge d={l.follow} pre=""/>:'—'}</td><td className="p-3">{ils(l.value)}</td>
+<td className="p-3 whitespace-nowrap"><button className="ico" aria-label="עריכה" onClick={()=>setForm(l)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>setLeads(leads.filter(x=>x.id!==l.id))}><I n="trash"/></button>{!l.converted&&l.status!==LS[5]&&<button className="ico" title="הפוך ללקוח" onClick={()=>toClient(l)}><I n="check"/></button>}</td></tr>)}</tbody></table></div>}
+{form&&<LeadForm init={form.id?form:null} onSave={save} onClose={()=>setForm(null)}/>}
+{csv&&<CsvModal title="ייצוא לידים" text={csv} onClose={()=>setCsv(null)}/>}</div>}
+
+function Clients({clients,setClients,q,f}){
+const [form,setForm]=useState(null),[pf,setPf]=useState(null),[tf,setTf]=useState(null),[csv,setCsv]=useState(null),[tabs,setTabs]=useState({});
+const act=c=>c.projects.filter(p=>!p.done),don=c=>c.projects.filter(p=>p.done);
+const stats=[...new Set([...ACT,...clients.flatMap(c=>act(c).map(p=>p.status))])];
+const list=clients.filter(c=>(c.name+(c.pkg||'')+c.projects.map(p=>p.name).join(' ')).includes(q)&&(!f||act(c).some(p=>p.status===f)));
+const upd=(id,fn)=>setClients(clients.map(c=>c.id===id?fn(c):c));
+const updP=(cid,pid,fn)=>upd(cid,c=>({...c,projects:c.projects.map(p=>p.id===pid?fn(p):p)}));
+const saveC=v=>{setClients(v.id?clients.map(c=>c.id===v.id?v:c):[...clients,{...v,id:nid(),projects:[]}]);setForm(null)};
+const saveP=v=>{const {cid:_,...p}=v;upd(pf.cid,c=>({...c,projects:p.id?c.projects.map(x=>x.id===p.id?p:x):[...c.projects,{...p,id:nid()}]}));setPf(null)};
+const saveT=v=>{const {cid:_a,pid:_b,...t}=v;updP(tf.cid,tf.pid,p=>({...p,tasks:t.id?p.tasks.map(x=>x.id===t.id?t:x):[...p.tasks,{...t,id:nid()}]}));setTf(null)};
+const paidTag=(c,p)=><button className={'tag '+(p.paid?'ok':'warn')} style={{cursor:'pointer'}} title="לחצו לשינוי" onClick={()=>updP(c.id,p.id,x=>({...x,paid:!x.paid}))}>{p.paid?'שולם':'ממתין לתשלום'}</button>;
+const rows=clients.flatMap(c=>c.projects.length?c.projects.map(p=>({c,p})):[{c,p:{}}]);
+const sm={padding:'4px 12px',fontSize:13};
+return <div>
+<div className="flex flex-wrap gap-2 items-center mb-4"><span className="text-sm mut">{list.length} לקוחות</span><span className="flex-1"/>
+<button className="btn ghost" onClick={()=>setCsv(csvOf(rows,[['לקוחה',r=>r.c.name],['פרטי קשר',r=>r.c.contact],['חבילה',r=>r.c.pkg],['חידוש',r=>r.c.renew],['פרויקט',r=>r.p.name],['סטטוס',r=>r.p.done?'הושלם':r.p.status],['סכום',r=>r.p.amount],['תשלום',r=>r.p.name?(r.p.paid?'שולם':'ממתין'):''],['דדליין',r=>r.p.due],['תאריך סיום',r=>r.p.doneDate],['משימות פתוחות',r=>(r.p.tasks||[]).filter(t=>!t.done).length]]))}><I n="dl"/> CSV</button>
+<button className="btn" onClick={()=>setForm({})}><I n="plus"/> לקוחה חדשה</button></div>
+{!list.length&&<div className="card text-center opacity-70">לא נמצאו לקוחות. הוסיפו לקוחה חדשה או הפכו ליד ללקוחה.</div>}
+<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(c=>{const A=act(c),D=don(c),tab=tabs[c.id]||'a',total=D.reduce((a,p)=>a+(+p.amount||0),0);return <div key={c.id} className="card">
+<div className="flex justify-between items-start gap-2"><div><h3 className="serif text-xl" style={{cursor:'pointer'}} onClick={()=>setForm(c)}>{c.name}</h3><div className="text-sm opacity-70">{[c.pkg,c.contact].filter(Boolean).join(' · ')||'—'}</div></div>
+<div className="whitespace-nowrap"><button className="ico" aria-label="עריכה" onClick={()=>setForm(c)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>setClients(clients.filter(x=>x.id!==c.id))}><I n="trash"/></button></div></div>
+<div className="flex flex-wrap gap-1 mt-3 items-center"><span className={'tag '+(A.length?'ok':'')}>{A.length?(A.length===1?'פרויקט פעיל אחד':`${A.length} פרויקטים פעילים`):'אין פרויקטים פעילים'}</span>{A.map(p=><span key={p.id} className="tag">{p.name}</span>)}{c.renew&&<Badge d={c.renew} pre="חידוש "/>}</div>
+<div className="flex flex-wrap gap-1 mt-4 items-center">{[['a',`פעילים (${A.length})`],['d',`הושלמו (${D.length})`]].map(([k,l])=><button key={k} className={'tab '+(tab===k?'on':'')} style={sm} onClick={()=>setTabs({...tabs,[c.id]:k})}>{l}</button>)}<span className="flex-1"/><button className="btn" style={sm} onClick={()=>setPf({cid:c.id})}><I n="plus" s={14}/> הוסף פרויקט ללקוחה</button></div>
+<div className="space-y-3 mt-3">{tab==='a'?<>
+{!A.length&&<p className="text-sm opacity-60">אין פרויקטים פעילים. הוסיפו פרויקט חדש ללקוחה.</p>}
+{A.map(p=>{const open=p.tasks.filter(t=>!t.done).length,tot=p.tasks.length,pct=tot?Math.round((tot-open)/tot*100):0;return <div key={p.id} className="cream">
+<div className="flex justify-between items-start gap-2"><div className="font-medium" style={{cursor:'pointer'}} onClick={()=>setPf({cid:c.id,...p})}>{p.name}</div><div className="whitespace-nowrap"><button className="ico" aria-label="עריכת פרויקט" onClick={()=>setPf({cid:c.id,...p})}><I n="pen"/></button><button className="ico" aria-label="מחיקת פרויקט" onClick={()=>upd(c.id,x=>({...x,projects:x.projects.filter(y=>y.id!==p.id)}))}><I n="trash"/></button></div></div>
+<div className="flex flex-wrap gap-2 mt-2 items-center"><select className="tag" value={p.status} onChange={e=>updP(c.id,p.id,x=>({...x,status:e.target.value}))}>{[...new Set([...ACT,p.status])].map(x=><option key={x}>{x}</option>)}</select><span className="font-medium text-sm">{ils(p.amount)}</span>{paidTag(c,p)}<Badge d={p.due} pre="דדליין "/></div>
+{tot>0&&<div className="mt-3"><div className="flex justify-between text-xs mut mb-1"><span>התקדמות</span><span>{tot-open}/{tot} משימות · {pct}%</span></div><div className="bar"><i style={{width:pct+'%'}}/></div></div>}
+<div className="mt-3 pt-2" style={{borderTop:'1px solid rgba(58,50,48,.1)'}}><div className="flex justify-between items-center"><span className="text-sm font-medium">מה נשאר לי לעשות ({open})</span><button className="ico" style={{opacity:1}} onClick={()=>setTf({cid:c.id,pid:p.id})} aria-label="משימה חדשה"><I n="plus" s={18}/></button></div>
+{!p.tasks.length&&<p className="text-sm opacity-60">אין משימות עדיין.</p>}
+{[...p.tasks].sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')).map(t=><div key={t.id} className="flex items-center gap-2 py-1.5 text-sm">
+<input type="checkbox" checked={t.done} style={{accentColor:'#D29A94',width:16,height:16}} onChange={()=>updP(c.id,p.id,x=>({...x,tasks:x.tasks.map(y=>y.id===t.id?{...y,done:!y.done}:y)}))}/>
+<span className="flex-1" style={t.done?{textDecoration:'line-through',opacity:.45}:{}}>{t.t}</span>
+{!t.done&&<Badge d={t.due} pre=""/>}
+<button className="ico" aria-label="עריכה" onClick={()=>setTf({cid:c.id,pid:p.id,...t})}><I n="pen" s={14}/></button>
+<button className="ico" aria-label="מחיקה" onClick={()=>updP(c.id,p.id,x=>({...x,tasks:x.tasks.filter(y=>y.id!==t.id)}))}><I n="x" s={14}/></button></div>)}</div>
+<button className="btn ghost mt-2" style={sm} onClick={()=>updP(c.id,p.id,x=>({...x,done:true,doneDate:TODAY}))}><I n="check" s={14}/> סמן פרויקט כהושלם</button></div>})}</>
+:<>
+{!D.length&&<p className="text-sm opacity-60">עדיין אין פרויקטים שהושלמו.</p>}
+{[...D].sort((a,b)=>(b.doneDate||'').localeCompare(a.doneDate||'')).map(p=><div key={p.id} className="cream flex justify-between items-center gap-2 text-sm"><div><div className="font-medium">{p.name}</div><div className="opacity-60 text-xs">הושלם {fd(p.doneDate)}</div></div>
+<div className="flex flex-wrap justify-end items-center gap-2"><span className="font-medium">{ils(p.amount)}</span>{paidTag(c,p)}<button className="tag" style={{cursor:'pointer'}} onClick={()=>updP(c.id,p.id,x=>({...x,done:false,doneDate:''}))}>החזר לפעילים</button><button className="ico" aria-label="מחיקה" onClick={()=>upd(c.id,x=>({...x,projects:x.projects.filter(y=>y.id!==p.id)}))}><I n="trash" s={14}/></button></div></div>)}
+{D.length>0&&<div className="text-sm font-medium">סך הכול פרויקטים שהושלמו: {ils(total)}</div>}</>}</div></div>})}</div>
+{form&&<ClientForm init={form.id?form:null} onSave={saveC} onClose={()=>setForm(null)}/>}
+{pf&&<ProjectForm init={pf.id?pf:null} onSave={saveP} onClose={()=>setPf(null)}/>}
+{tf&&<TaskForm init={tf.id?tf:null} onSave={saveT} onClose={()=>setTf(null)}/>}
+{csv&&<CsvModal title="ייצוא לקוחות ופרויקטים" text={csv} onClose={()=>setCsv(null)}/>}</div>}
+
+function App(){
+const [tab,setTab]=useState('dash'),[q,setQ]=useState(''),[f,setF]=useState(''),[nw,setNw]=useState(null),[menu,setMenu]=useState(false);
+const [leads,setLeads]=useState(()=>load('lt2_leads',()=>[]));
+const [clients,setClients]=useState(()=>migrate(load('lt2_clients',()=>[])));
+const [rev,setRev]=useState(()=>load('lt2_rev',()=>[]));
+useEffect(()=>{try{localStorage.setItem('lt2_leads',JSON.stringify(leads))}catch(e){}},[leads]);
+useEffect(()=>{try{localStorage.setItem('lt2_clients',JSON.stringify(clients))}catch(e){}},[clients]);
+useEffect(()=>{try{localStorage.setItem('lt2_rev',JSON.stringify(rev))}catch(e){}},[rev]);
+const go=k=>{setTab(k);setQ('');setF('')};
+const toClient=l=>{setClients(c=>[...c,{id:nid(),name:l.name,contact:l.contact||'',pkg:prodLabel(l),renew:'',projects:[{id:nid(),name:prodLabel(l)||'פרויקט חדש',status:ACT[0],amount:+l.value||0,paid:false,due:'',done:false,doneDate:'',tasks:[]}]}]);setLeads(ls=>ls.map(x=>x.id===l.id?{...x,status:LS[4],converted:true,follow:''}:x));go('clients')};
+const openL=leads.filter(l=>l.status!==LS[4]&&l.status!==LS[5]).length;
+const T=[['dash','לוח בקרה','grid',null],['leads','לידים','funnel',openL],['clients','לקוחות ופרויקטים','users',clients.length]];
+const h=new Date().getHours(),greet=h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';
+const date=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
+const fopts=tab==='leads'?LS:tab==='clients'?[...new Set([...ACT,...clients.flatMap(c=>c.projects.filter(p=>!p.done).map(p=>p.status))])]:[];
+const onSearch=e=>{const v=e.target.value;setQ(v);if(tab==='dash'&&v){const m=v.toLowerCase();setTab(clients.some(c=>(c.name+c.projects.map(p=>p.name).join(' ')).toLowerCase().includes(m))?'clients':'leads')}};
+const add=k=>{setMenu(false);setNw(k)};
+return <div className="md:flex min-h-screen w-full" style={{maxWidth:'100vw',overflowX:'clip'}}>
+<aside className="side md:w-64 md:shrink-0 md:sticky md:top-0 md:h-screen flex flex-wrap md:flex-nowrap md:flex-col items-center md:items-stretch gap-3 md:gap-7 px-4 py-3 md:px-5 md:py-7">
+<div className="shrink-0"><div className="logo">LT STUDIO</div><div className="sub hidden md:block">Content • Creative • Strategy</div></div>
+<div className="relative shrink-0">{menu&&<div className="fixed inset-0 z-30" onClick={()=>setMenu(false)}/>}<button className="btn w-full justify-center" onClick={()=>setMenu(!menu)}><I n="plus"/> חדש</button>
+{menu&&<div className="menu"><button onClick={()=>add('lead')}><I n="funnel"/> ליד חדש</button><button onClick={()=>add('client')}><I n="users"/> לקוחה חדשה</button><button disabled={!clients.length} onClick={()=>add('pick')}><I n="grid"/> פרויקט חדש</button></div>}</div>
+<nav className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible" aria-label="ניווט ראשי">{T.map(([k,l,i,n])=><button key={k} className={'nav '+(tab===k?'on':'')} onClick={()=>go(k)}><I n={i}/><span className="flex-1 text-right">{l}</span>{n!=null&&<span className="cnt">{n}</span>}</button>)}</nav>
+<div className="hidden md:block mt-auto text-xs mut">הנתונים נשמרים בדפדפן שלך</div></aside>
+<div className="flex-1 min-w-0 w-full"><div className="top"><div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-3">
+<div><div className="font-medium">{greet}</div><div className="text-xs mut">{date}</div></div>
+<div className="flex flex-wrap gap-2 items-center"><div className="relative"><span className="absolute top-2.5 right-3 mut"><I n="search" s={15}/></span><input className="inp" style={{paddingRight:34,width:220,maxWidth:'100%'}} placeholder="חיפוש מהיר" value={q} onChange={onSearch}/></div>
+{fopts.length>0&&<select className="inp" style={{width:'auto'}} value={f} onChange={e=>setF(e.target.value)}><option value="">סינון: הכול</option>{fopts.map(x=><option key={x}>{x}</option>)}</select>}</div></div></div>
+<main className="px-4 md:px-8 pb-12 pt-6 max-w-6xl mx-auto w-full min-w-0"><h1 className="serif text-2xl mb-5">{T.find(t=>t[0]===tab)[1]}</h1>
+{tab==='dash'?<Dashboard leads={leads} clients={clients} rev={rev} setRev={setRev}/>:tab==='leads'?<Leads leads={leads} setLeads={setLeads} toClient={toClient} q={q} f={f}/>:<Clients clients={clients} setClients={setClients} q={q} f={f}/>}</main></div>
+{nw==='lead'&&<LeadForm onSave={v=>{setLeads([...leads,{...v,id:nid()}]);setNw(null);go('leads')}} onClose={()=>setNw(null)}/>}
+{nw==='client'&&<ClientForm onSave={v=>{setClients([...clients,{...v,id:nid(),projects:[]}]);setNw(null);go('clients')}} onClose={()=>setNw(null)}/>}
+{nw==='pick'&&<PickClient clients={clients} onPick={cid=>setNw({p:cid})} onClose={()=>setNw(null)}/>}
+{nw&&nw.p&&<ProjectForm onSave={v=>{setClients(clients.map(c=>c.id===nw.p?{...c,projects:[...c.projects,{...v,id:nid()}]}:c));setNw(null);go('clients')}} onClose={()=>setNw(null)}/>}
+</div>}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
