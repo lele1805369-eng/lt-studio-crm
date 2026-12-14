@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LT STUDIO · CRM</title>
-<meta name="claude:search" content="מערכת CRM בעברית לסטודיו קריאייטיב: לוח בקרה עם גרף הכנסות, צנרת לידים בתצוגת קנבן וטבלה, וניהול לקוחות עם משימות ודדליינים. עיצוב ורוד-נודה ופחם, מתחיל ריק ומתעדכן לפי הנתונים שלך. דומה ל-Notion או HubSpot קטן.">
+<meta name="claude:search" content="מערכת CRM בעברית לסטודיו קריאייטיב: לוח בקרה עם גרף הכנסות, צנרת לידים בתצוגת קנבן וטבלה, וניהול לקוחות ופרויקטים לפי סוג, עם שלבי עבודה מסומנים, אחוז התקדמות, משימות ודדליינים. עיצוב ורוד-נודה ופחם, מתחיל ריק ומתעדכן לפי הנתונים שלך. דומה ל-Notion או HubSpot קטן.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E8D8D5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -146,10 +146,13 @@ return <Modal title={init?'עריכת לקוחה':'לקוחה חדשה'} onClose
 <button className="btn w-full justify-center" disabled={!v.name.trim()} onClick={()=>onSave(v)}>שמירת לקוחה</button></Modal>}
 
 function ProjectForm({init,onSave,onClose}){const [v,b,setV]=useForm(init||{name:'',ptype:'',wf:[],status:ACT[0],amount:0,paid:false,due:'',done:false,doneDate:'',tasks:[]});
-const pickType=k=>{const w=v.wf||[];if(k===(v.ptype||''))return;if(w.some(s=>s.done||s.date)&&!confirm('החלפת סוג הפרויקט תאפס את שלבי העבודה הנוכחיים. להמשיך?'))return;const auto=!v.name.trim()||Object.values(PT).some(t=>t.l===v.name);setV({...v,ptype:k,wf:mkWf(k),name:auto?(PT[k]?.l||''):v.name})};
+const [pend,setPend]=useState(null);
+const applyType=k=>{const auto=!v.name.trim()||Object.values(PT).some(t=>t.l===v.name);setV({...v,ptype:k,wf:mkWf(k),name:auto?(PT[k]?.l||''):v.name});setPend(null)};
+const pickType=k=>{if(k===(v.ptype||''))return setPend(null);(v.wf||[]).some(s=>s.done||s.date)?setPend(k):applyType(k)};
 const st=wfSt(v.wf);
 return <Modal title={init?'עריכת פרויקט':'פרויקט חדש'} onClose={onClose}>
-<F l="סוג פרויקט"><select className="inp" value={v.ptype||''} onChange={e=>pickType(e.target.value)}><option value="">ללא – פרויקט כללי</option>{Object.entries(PT).map(([k,t])=><option key={k} value={k}>{t.l}</option>)}</select></F>
+<F l="סוג פרויקט"><select className="inp" value={pend??(v.ptype||'')} onChange={e=>pickType(e.target.value)}><option value="">ללא – פרויקט כללי</option>{Object.entries(PT).map(([k,t])=><option key={k} value={k}>{t.l}</option>)}</select></F>
+{pend!==null&&<div className="cream mb-3 text-sm" role="alert"><div className="mb-2">החלפת סוג הפרויקט תאפס את שלבי העבודה שכבר סומנו. להמשיך?</div><div className="flex gap-2"><button type="button" className="btn" style={{padding:'4px 12px',fontSize:13}} onClick={()=>applyType(pend)}>כן, להחליף</button><button type="button" className="btn ghost" style={{padding:'4px 12px',fontSize:13}} onClick={()=>setPend(null)}>ביטול</button></div></div>}
 {v.ptype&&(v.wf||[]).length>0&&<div className="cream mb-3"><div className="flex justify-between items-center mb-2"><span className="text-sm font-medium">שלבי עבודה</span><span className="text-xs mut">{st.d}/{st.n} · {st.pct}%</span></div><div className="bar mb-2"><i style={{width:st.pct+'%'}}/></div><Workflow w={v.wf} ptype={v.ptype} onChange={wf=>setV({...v,wf})}/></div>}
 <F l="שם הפרויקט"><input className="inp" value={v.name} onChange={b('name')} placeholder="קמפיין השקה, יום צילום, אתר…"/></F>
 <F l="סטטוס פרויקט"><input className="inp" list="pst" value={v.status} onChange={b('status')}/><datalist id="pst">{ACT.map(x=><option key={x} value={x}/>)}</datalist></F>
