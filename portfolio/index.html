@@ -169,7 +169,7 @@ h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}
 .card:active .media{transform:scale(.985)}
 .card .media>img{transition:transform .8s var(--ease)}
 .card:hover .media>img{transform:scale(1.03)}
-.card .play{position:absolute;bottom:14px;left:14px;z-index:2;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 14px;border-radius:999px;background:rgba(255,252,248,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px;font-weight:600;color:var(--ink);transition:transform .35s var(--ease),background-color .25s}
+.card .play{position:absolute;bottom:14px;inset-inline-start:14px;z-index:2;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 14px;border-radius:999px;background:rgba(255,252,248,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px;font-weight:600;color:var(--ink);transition:transform .35s var(--ease),background-color .25s}
 .card .play svg{width:12px;height:12px}
 .card:hover .play{background:var(--surface);transform:scale(1.04)}
 .card .ph{align-content:center}
@@ -182,7 +182,7 @@ h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}
 @media(max-width:700px){
   .card{border-radius:16px}
   .card .media{border-radius:16px}
-  .card .play{bottom:8px;left:8px;height:32px;padding:0 10px;font-size:0;gap:0}
+  .card .play{bottom:8px;inset-inline-start:8px;height:32px;padding:0 10px;font-size:0;gap:0}
   .card .play svg{width:11px;height:11px;margin-left:-1px}
   .card .ph-ico{width:36px;height:36px}
   .card .ph-t{font-size:13px}
@@ -323,6 +323,7 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .inp{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:0;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;transition:box-shadow .2s,background-color .2s}
 textarea.inp{min-height:112px;resize:vertical;line-height:1.5}
 .inp::placeholder{color:var(--ink-3)}
+#reach:not(:placeholder-shown){direction:ltr;text-align:right}
 .inp:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
 .inp:focus{outline:none;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--rose),0 0 0 4px rgba(168,116,106,.15)}
 .field.bad .inp{box-shadow:inset 0 0 0 1.5px #B4473C}
@@ -565,7 +566,7 @@ footer nav a:hover{color:var(--ink)}
         </div>
         <div class="field" id="f-reach">
           <label for="reach">טלפון או מייל</label>
-          <input class="inp" id="reach" name="reach" inputmode="email" autocomplete="email" placeholder="איך הכי נוח לחזור אליך?" dir="auto">
+          <input class="inp" id="reach" name="reach" inputmode="email" autocomplete="email" placeholder="איך הכי נוח לחזור אליך?">
           <span class="err" id="reach-err">נא להזין מספר טלפון או כתובת מייל תקינים</span>
         </div>
         <fieldset class="field">
