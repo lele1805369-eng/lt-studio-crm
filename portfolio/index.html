@@ -191,14 +191,34 @@ strong,b{font-weight:500}
 .seg .count{font:400 12px var(--en);color:var(--ink-3);margin-inline-start:6px}
 @media(max-width:860px){.seg{justify-self:stretch;margin-inline:calc(var(--gut)*-1);border-radius:0;background:none;padding-inline:var(--gut)}.seg button{background:var(--blush)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.seg .pill{display:none}}
 
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
-.card{position:relative;display:block;width:100%;padding:0;text-align:right;cursor:pointer;border-radius:var(--r);isolation:isolate;transition:opacity .35s var(--ease),transform .55s var(--ease),box-shadow .55s var(--ease)}
+.carousel{--cw:clamp(250px,25vw,330px);--gap:clamp(16px,2vw,28px);position:relative}
+.track{display:flex;gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;
+  margin-inline:calc(50% - var(--vw,1vw)*50);padding:14px calc(var(--vw,1vw)*50 - var(--cw)/2) 30px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.track::-webkit-scrollbar{display:none}
+.track:focus-visible{outline:none}
+.car-ui{display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,24px);margin-top:6px}
+.car-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2,rgba(70,55,50,.16));transition:background-color .25s,color .25s,opacity .25s,transform .3s var(--spring)}
+.car-btn svg{width:18px;height:18px}
+.car-btn:hover:not(:disabled){background:var(--ink);color:var(--paper);transform:scale(1.06)}
+.car-btn:active:not(:disabled){transform:scale(.94)}
+.car-btn:disabled{opacity:.3;cursor:default}
+.dots{display:flex;align-items:center;gap:6px}
+.dots button{width:7px;height:7px;padding:0;border-radius:999px;background:var(--blush-3);transition:width .45s var(--spring),background-color .3s}
+.dots button[aria-current=true]{width:26px;background:var(--rose-ink)}
+.dots button::after{content:'';position:absolute;inset:-10px -3px}
+.dots button{position:relative}
+.car-count{font:italic 400 15px/1 var(--en);color:var(--ink-3);min-width:4.5em;text-align:center;direction:ltr}
+.car-count b{font-weight:500;color:var(--ink)}
+.card{position:relative;display:block;flex:0 0 var(--cw);scroll-snap-align:center;padding:0;text-align:right;cursor:pointer;border-radius:var(--r);isolation:isolate;opacity:.38;scale:.88;transition:opacity .5s var(--ease),scale .6s var(--ease),transform .55s var(--ease),box-shadow .55s var(--ease)}
+.card.is-active{opacity:1;scale:1}
 .card.hide{display:none}
-.card.dim{opacity:0}
+.track.dim .card{opacity:0}
+.track{transition:opacity .2s}
 .card .media{aspect-ratio:9/16;border-radius:inherit}
 .card .ph{background:radial-gradient(80% 50% at 70% 20%,rgba(255,255,255,.35),transparent 60%),linear-gradient(175deg,#E6D1CC,#B79D97);color:rgba(46,36,33,.6);align-content:start;padding-top:22%}
 .card .ph-t{color:rgba(46,36,33,.72)}
-.card:hover{transform:translateY(-6px);box-shadow:0 30px 50px -30px rgba(70,55,50,.6)}
+.card.is-active:hover{transform:translateY(-6px);box-shadow:0 30px 50px -30px rgba(70,55,50,.6)}
 .card:active{transform:scale(.985)}
 .card .media>img,.card .media>video{transition:transform .9s var(--ease)}
 .card:hover .media>img,.card:hover .media>video{transform:scale(1.04)}
@@ -210,15 +230,11 @@ strong,b{font-weight:500}
 .card .play{position:absolute;z-index:2;top:12px;inset-inline-end:12px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(252,248,246,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);transition:transform .4s var(--spring),background-color .25s}
 .card .play svg{width:12px;height:12px;margin-left:2px}
 .card:hover .play{transform:scale(1.12);background:var(--paper)}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .card,.card .media{border-radius:16px}
-  .card .info{padding:12px}
-  .card h3{font-size:17px}
-  .card .k{font-size:11.5px}
-  .card .play{width:34px;height:34px;top:8px;inset-inline-end:8px}
-  .card .play svg{width:10px;height:10px}
+  .carousel{--cw:min(68vw,300px);--gap:12px}
+  .track{-webkit-mask-image:none;mask-image:none}
+  .car-btn{width:42px;height:42px}
+  .card,.card .media{border-radius:18px}
   .card .ph-m{display:none}
   .card .ph-t{font-size:13px}
 }
@@ -423,7 +439,6 @@ footer nav a:hover{color:var(--ink)}
    ============================================================= */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0s)}
 .rv.in{opacity:1;transform:none}
-.grid .rv{transform:none}
 .reveal-img{clip-path:inset(8% 0 0 0 round var(--r));opacity:0;transition:clip-path 1.3s var(--ease),opacity .8s var(--ease)}
 .reveal-img.in{clip-path:inset(0 0 0 0 round var(--r));opacity:1}
 @media(prefers-reduced-motion:reduce){
@@ -510,7 +525,15 @@ footer nav a:hover{color:var(--ink)}
       <div class="seg rv" id="seg" role="group" aria-label="סינון עבודות לפי קטגוריה"><span class="pill" aria-hidden="true"></span></div>
     </div>
     <!-- cards are generated from WORKS at the bottom of this file -->
-    <div class="grid" id="grid"></div>
+    <div class="carousel rv" role="region" aria-roledescription="קרוסלה" aria-label="העבודות שלי">
+      <div class="track" id="grid"></div>
+      <div class="car-ui">
+        <button type="button" class="car-btn" id="car-prev" aria-label="הסרטון הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="dots" id="dots"></div>
+        <span class="car-count" id="car-count" aria-live="polite"></span>
+        <button type="button" class="car-btn" id="car-next" aria-label="הסרטון הבא"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -779,7 +802,7 @@ grid.innerHTML = WORKS.map((w, i) => {
     : w.thumb
       ? `<img src="${esc(w.thumb)}" alt="" loading="lazy">`
       : `<div class="ph"><span class="ph-t">פרויקט ${pad(i + 1)}</span><span class="ph-m">וידאו אנכי · 9:16</span></div>`;
-  return `<button type="button" class="card rv" style="--d:${(i % 4) * .06}s" data-cat="${esc(w.category)}" data-i="${i}" aria-label="לצפייה בסרטון: ${esc(name)}">
+  return `<button type="button" class="card" data-cat="${esc(w.category)}" data-i="${i}" aria-label="לצפייה בסרטון: ${esc(name)}">
     <figure class="media">${visual}</figure>
     <span class="shade"></span>
     <span class="play" aria-hidden="true">${PLAY}</span>
@@ -793,10 +816,57 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   grid.addEventListener('mouseout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { const v = c.querySelector('video'); if (v) v.pause(); } });
 }
 
+/* ---------- carousel ---------- */
+const dotsEl = $('#dots'), countEl = $('#car-count'), prevB = $('#car-prev'), nextB = $('#car-next');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vis = () => [...grid.children].filter(c => !c.classList.contains('hide'));
+let active = -1;
+const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+const setActive = k => {
+  const list = vis(); if (k === active && list[k]?.classList.contains('is-active')) return;
+  active = k;
+  [...grid.children].forEach(c => { const on = c === list[k]; c.classList.toggle('is-active', on); c.tabIndex = on ? 0 : -1; if (!on) c.querySelector('video')?.pause(); });
+  [...dotsEl.children].forEach((d, j) => d.setAttribute('aria-current', j === k));
+  countEl.innerHTML = list.length ? `<b>${pad(k + 1)}</b> / ${pad(list.length)}` : '';
+  prevB.disabled = k <= 0; nextB.disabled = k >= list.length - 1;
+};
+const goTo = (k, smooth = true) => {
+  const list = vis(); if (!list.length) return;
+  k = Math.max(0, Math.min(list.length - 1, k));
+  const dx = Math.round(mid(list[k]) - mid(grid));
+  if (Math.abs(dx) >= 1) grid.scrollBy({ left: dx, behavior: smooth && !calm ? 'smooth' : 'auto' });
+  setActive(k);
+};
+const buildDots = () => {
+  const list = vis();
+  dotsEl.innerHTML = list.map((c, k) => `<button type="button" aria-label="סרטון ${k + 1} מתוך ${list.length}"></button>`).join('');
+  active = -1;
+};
+let raf = 0, settle = 0;
+grid.addEventListener('scroll', () => {
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    const m = mid(grid), list = vis();
+    let best = 0, d = Infinity;
+    list.forEach((c, k) => { const x = Math.abs(mid(c) - m); if (x < d) { d = x; best = k; } });
+    setActive(best);
+  });
+}, { passive: true });
+dotsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goTo([...dotsEl.children].indexOf(b)); });
+prevB.addEventListener('click', () => goTo(active - 1));
+nextB.addEventListener('click', () => goTo(active + 1));
+grid.addEventListener('keydown', e => {   /* RTL: left = next, right = previous */
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(active + 1); grid.querySelector('.is-active')?.focus({ preventScroll: true }); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); goTo(active - 1); grid.querySelector('.is-active')?.focus({ preventScroll: true }); }
+});
+const setVw = () => document.documentElement.style.setProperty('--vw', document.documentElement.clientWidth / 100 + 'px');
+setVw(); addEventListener('resize', setVw);
+new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(() => goTo(Math.max(active, 0), false), 120); }).observe(grid);
+
 let filter = 'all';
 const visible = () => WORKS.map((w, i) => i).filter(i => filter === 'all' || WORKS[i].category === filter);
 const layout = () => [...grid.children].forEach(c => c.classList.toggle('hide', filter !== 'all' && c.dataset.cat !== filter));
-layout();
+layout(); buildDots(); goTo(0, false);
 
 const count = k => WORKS.filter(w => k === 'all' || w.category === k).length;
 seg.insertAdjacentHTML('beforeend', [['all', 'הכול'], ...Object.entries(CATS).filter(([k]) => count(k))].map(([k, v], i) =>
@@ -813,9 +883,8 @@ seg.addEventListener('click', e => {
   seg.querySelectorAll('button[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
   movePill();
   b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  const cards = [...grid.children];
-  cards.forEach(c => c.classList.add('dim'));
-  setTimeout(() => { layout(); requestAnimationFrame(() => cards.forEach(c => c.classList.remove('dim'))); }, 200);
+  grid.classList.add('dim');
+  setTimeout(() => { layout(); buildDots(); goTo(0, false); requestAnimationFrame(() => grid.classList.remove('dim')); }, 200);
 });
 
 /* ---------- viewer ---------- */
@@ -835,13 +904,17 @@ const show = i => {
   $('#v-prev').disabled = p <= 0; $('#v-next').disabled = p >= list.length - 1;
 };
 const step = d => { const list = visible(), p = list.indexOf(cur) + d; if (p >= 0 && p < list.length) show(list[p]); };
-grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { show(+c.dataset.i); viewer.showModal(); } });
+grid.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  if (!c.classList.contains('is-active')) { goTo(vis().indexOf(c)); return; }   /* side card: bring it to the center first */
+  show(+c.dataset.i); viewer.showModal();
+});
 $('#v-close').addEventListener('click', () => viewer.close());
 $('#v-prev').addEventListener('click', () => step(-1));
 $('#v-next').addEventListener('click', () => step(1));
 viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
 viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(1); if (e.key === 'ArrowRight') step(-1); });
-viewer.addEventListener('close', () => { stage.innerHTML = ''; });
+viewer.addEventListener('close', () => { stage.innerHTML = ''; const k = vis().findIndex(c => +c.dataset.i === cur); if (k >= 0 && k !== active) goTo(k, false); });
 
 /* ---------- form → WhatsApp message ---------- */
 const form = $('#form'), status = $('#status');
