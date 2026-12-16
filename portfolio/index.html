@@ -240,7 +240,7 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .icon-btn svg{width:18px;height:18px}
 .v-stage{position:relative;background:#1F1816;display:grid;place-items:center;height:min(62vh,600px)}
 .v-stage.tall{height:min(74vh,740px)}
-.v-stage video{width:100%;height:100%;object-fit:contain}
+.v-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .v-stage .media{border-radius:0;width:100%;height:100%}
 .v-stage .ph{background:linear-gradient(180deg,#352A27,#241C1A);color:rgba(252,248,246,.6);box-shadow:none;border-radius:0}
 .v-stage .ph-t{color:rgba(252,248,246,.88)}
@@ -250,12 +250,13 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .v-info p{color:var(--ink-2);font-size:16px;margin-top:2px;max-width:60ch}
 .v-nav{display:flex;gap:8px}
 .v-nav button:disabled{opacity:.35;cursor:default}
+@media(min-width:701px){dialog.viewer:has(.v-stage.tall){width:min(560px,calc(100vw - 48px))}}
 @media(max-width:700px){
   dialog.viewer{width:100vw;height:100dvh;max-height:none;border-radius:0;margin:0;inset:0}
   dialog.viewer[open]{display:flex;flex-direction:column;animation:sheet .45s var(--ease)}
   @keyframes sheet{from{transform:translateY(40px);opacity:0}}
   .v-bar{padding-top:calc(12px + env(safe-area-inset-top,0px))}
-  .v-stage,.v-stage.tall{flex:1;height:auto}
+  .v-stage,.v-stage.tall{flex:1;height:auto;min-height:0}
   .v-info{padding-bottom:calc(20px + var(--sb))}
   .v-nav{width:100%}.v-nav .btn{flex:1}
 }
@@ -510,7 +511,6 @@ footer nav a:hover{color:var(--ink)}
     </div>
     <!-- cards are generated from WORKS at the bottom of this file -->
     <div class="grid" id="grid"></div>
-    <p class="note">העבודות יתווספו בקרוב</p>
   </div>
 </section>
 
@@ -742,14 +742,13 @@ const CATS = {
    format: 'tall' (9:16, default) or 'wide' (16:9 - the viewer adapts)
    Leave fields empty to show a placeholder. Add / remove items freely. */
 const WORKS = [
-  { format:'tall', category:'production', title:'', thumb:'', video:'' },
-  { format:'tall', category:'editing',    title:'', thumb:'', video:'' },
-  { format:'tall', category:'personal',   title:'', thumb:'', video:'' },
-  { format:'tall', category:'production', title:'', thumb:'', video:'' },
-  { format:'tall', category:'editing',    title:'', thumb:'', video:'' },
-  { format:'tall', category:'production', title:'', thumb:'', video:'' },
-  { format:'tall', category:'editing',    title:'', thumb:'', video:'' },
-  { format:'tall', category:'personal',   title:'', thumb:'', video:'' }
+  { format:'tall', category:'production', title:'סטודיו לשמלות כלה',      thumb:'assets/work/work-01.jpg', video:'assets/work/work-01.mp4' },
+  { format:'tall', category:'editing',    title:'קידום הסינגל בא לי אהבה',   thumb:'assets/work/work-02.jpg', video:'assets/work/work-02.mp4' },
+  { format:'tall', category:'production', title:'קליניקה לטיפולים',        thumb:'assets/work/work-03.jpg', video:'assets/work/work-03.mp4' },
+  { format:'tall', category:'editing',    title:'הרכב מוזיקלי באולפן',     thumb:'assets/work/work-04.jpg', video:'assets/work/work-04.mp4' },
+  { format:'tall', category:'production', title:'תוכן מול מצלמה לסטודיו כלות', thumb:'assets/work/work-05.jpg', video:'assets/work/work-05.mp4' },
+  { format:'tall', category:'editing',    title:'סטודיו לאימון אישי',      thumb:'assets/work/work-06.jpg', video:'assets/work/work-06.mp4' },
+  { format:'tall', category:'production', title:'ערב שירה ונגינה',         thumb:'assets/work/work-07.jpg', video:'assets/work/work-07.mp4' }
 ];
 
 /* ============================================================= */
@@ -776,7 +775,7 @@ const grid = $('#grid'), seg = $('#seg'), pill = seg.querySelector('.pill');
 grid.innerHTML = WORKS.map((w, i) => {
   const name = w.title || `פרויקט ${pad(i + 1)}`;
   const visual = w.video
-    ? `<video src="${esc(w.video)}#t=0.1" ${w.thumb ? `poster="${esc(w.thumb)}"` : ''} muted loop playsinline preload="metadata"></video>`
+    ? `<video src="${esc(w.video)}#t=0.1" ${w.thumb ? `poster="${esc(w.thumb)}"` : ''} muted loop playsinline preload="${w.thumb ? 'none' : 'metadata'}"></video>`
     : w.thumb
       ? `<img src="${esc(w.thumb)}" alt="" loading="lazy">`
       : `<div class="ph"><span class="ph-t">פרויקט ${pad(i + 1)}</span><span class="ph-m">וידאו אנכי · 9:16</span></div>`;
@@ -800,7 +799,7 @@ const layout = () => [...grid.children].forEach(c => c.classList.toggle('hide', 
 layout();
 
 const count = k => WORKS.filter(w => k === 'all' || w.category === k).length;
-seg.insertAdjacentHTML('beforeend', [['all', 'הכול'], ...Object.entries(CATS)].map(([k, v], i) =>
+seg.insertAdjacentHTML('beforeend', [['all', 'הכול'], ...Object.entries(CATS).filter(([k]) => count(k))].map(([k, v], i) =>
   `<button type="button" data-f="${k}" aria-pressed="${i === 0}">${esc(v)}<span class="count">${count(k)}</span></button>`).join(''));
 const movePill = () => {
   const b = seg.querySelector('[aria-pressed=true]');
