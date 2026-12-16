@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Heebo:wght@300;400;500;600&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Secular+One&family=Heebo:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* =============================================================
    LT STUDIO - tokens (all colours sampled from the original logo)
@@ -32,8 +32,8 @@
   --line:rgba(70,55,50,.12);
   --line-2:rgba(70,55,50,.2);
   --he:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
-  --en:'Jost','Heebo',system-ui,sans-serif;
-  --disp:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;  /* heading face */
+  --en:'Playfair Display','Heebo',Georgia,serif;  /* English */
+  --disp:'Secular One','Heebo',system-ui,sans-serif;  /* Hebrew headings */
   --wrap:1200px;
   --gut:clamp(20px,4.5vw,56px);
   --sec:clamp(96px,12vw,168px);
@@ -63,23 +63,17 @@ strong,b{font-weight:500}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- type ---------- */
-.tag{display:inline-block;text-align:right;font:400 12px/1.6 var(--en);letter-spacing:.32em;text-transform:uppercase;color:var(--rose-ink);direction:ltr;unicode-bidi:isolate}
+.tag{display:inline-block;text-align:right;font:500 12.5px/1.6 var(--en);letter-spacing:.22em;text-transform:uppercase;color:var(--rose-ink);direction:ltr;unicode-bidi:isolate}
 .h2{font:300 clamp(36px,4.6vw,60px)/1.1 var(--disp);letter-spacing:-.02em}
 .h2 b{font-weight:500}
 .disp{font-family:var(--disp)}
-/* TEMPORARY font comparison - delete after choosing (and the .fpick block in the HTML) */
-:root.f-sec{--disp:'Secular One','Heebo',system-ui,sans-serif}
-.f-sec .hero h1{font-size:clamp(34px,4vw,58px);line-height:1.15;letter-spacing:-.01em}
-.f-sec .h2{font-size:clamp(34px,4.2vw,56px);line-height:1.12;letter-spacing:-.01em}
-.f-sec .h2 b{color:var(--rose-ink)}
-.f-sec .svc h3,.f-sec .step h3,.f-sec .pillar h3,.f-sec .card h3,.f-sec .art-cap,.f-sec .story .first,.f-sec .quote p{letter-spacing:0}
-.fpick{position:fixed;z-index:70;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:rgba(252,248,246,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px dashed var(--rose);box-shadow:0 10px 30px -14px rgba(70,55,50,.4);font-size:13px;color:var(--rose-ink);white-space:nowrap}
-.fpick>span{padding:0 10px 0 6px}
-.fpick button{min-height:36px;padding:0 14px;border-radius:999px;font-weight:500;color:var(--ink-2)}
-.fpick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-@media(max-width:900px){.fpick{top:72px}}
+/* Secular One has a single weight: emphasis is carried by colour, not weight */
+.hero h1{font-size:clamp(34px,4vw,58px);line-height:1.15;letter-spacing:-.01em}
+.h2{font-size:clamp(34px,4.2vw,56px);line-height:1.12;letter-spacing:-.01em}
+.h2 b{color:var(--rose-ink)}
+.svc h3,.step h3,.pillar h3,.card h3,.art-cap,.story .first,.quote p{letter-spacing:0}
 /* editorial section index: number + English label */
-.tag .i{font-weight:300;color:var(--ink-3);margin-right:14px;letter-spacing:.1em}
+.tag .i{font-style:italic;font-weight:400;color:var(--ink-3);margin-right:12px;letter-spacing:.04em}
 .lead{font-size:clamp(18px,1.5vw,20px);line-height:1.75;color:var(--ink-2);max-width:54ch}
 .head{display:grid;gap:18px;margin-bottom:clamp(44px,5.5vw,72px)}
 .head.split{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:end;gap:20px 56px}
@@ -276,7 +270,7 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .svc>li{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px 24px;padding:clamp(28px,3.2vw,42px) 0;border-bottom:1px solid var(--line-2);isolation:isolate}
 .svc>li::before{content:'';position:absolute;inset:0 calc(var(--gut)*-.5);z-index:-1;border-radius:var(--r);background:var(--blush);opacity:0;transform:scale(.98);transition:opacity .45s var(--ease),transform .45s var(--ease)}
 .svc>li:hover::before{opacity:.55;transform:none}
-.svc .n{font:200 clamp(40px,4vw,56px)/.9 var(--en);color:var(--rose);letter-spacing:.02em}
+.svc .n{font:italic 400 clamp(40px,4vw,56px)/.9 var(--en);color:var(--rose)}
 .svc h3{font:400 clamp(28px,2.8vw,38px)/1.15 var(--disp);letter-spacing:-.01em}
 .svc .tag{font-size:11px;letter-spacing:.28em;margin:10px 0 14px;color:var(--ink-3)}
 .svc p{color:var(--ink-2);max-width:48ch}
@@ -313,7 +307,7 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .steps::after{content:'';position:absolute;top:22px;right:22px;left:var(--end);height:1px;background:var(--rose);transform:scaleX(0);transform-origin:right;transition:transform 2s var(--ease) .2s}
 .steps.in::after{transform:scaleX(1)}
 .step{position:relative}
-.step .dot{position:relative;z-index:1;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;background:var(--night);box-shadow:inset 0 0 0 1px rgba(252,248,246,.22);font:300 15px/1 var(--en);color:var(--rose);margin-bottom:28px;transition:box-shadow .5s,background-color .5s}
+.step .dot{position:relative;z-index:1;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;background:var(--night);box-shadow:inset 0 0 0 1px rgba(252,248,246,.22);font:italic 400 16px/1 var(--en);color:var(--rose);margin-bottom:28px;transition:box-shadow .5s,background-color .5s}
 .steps.in .step .dot{box-shadow:inset 0 0 0 1px var(--rose)}
 .steps.in .step:nth-child(2) .dot{transition-delay:.5s}.steps.in .step:nth-child(3) .dot{transition-delay:1s}.steps.in .step:nth-child(4) .dot{transition-delay:1.5s}
 .step h3{font:400 clamp(23px,2.1vw,28px)/1.2 var(--disp)}
@@ -349,7 +343,7 @@ dialog.viewer[open]::backdrop{animation:fade .3s}
 .pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px);list-style:none;margin:0;padding:0}
 .pillar{padding:clamp(26px,3vw,40px);border-radius:var(--r);background:rgba(252,248,246,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px var(--line);transition:transform .5s var(--ease),box-shadow .5s var(--ease),background-color .4s}
 .pillar:hover{transform:translateY(-4px);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line),0 24px 44px -28px rgba(70,55,50,.45)}
-.pillar .k{font:300 13px/1 var(--en);letter-spacing:.2em;color:var(--rose-ink);display:block;margin-bottom:40px}
+.pillar .k{font:italic 400 16px/1 var(--en);letter-spacing:.04em;color:var(--rose-ink);display:block;margin-bottom:40px}
 .pillar h3{font:500 23px/1.25 var(--disp);margin-bottom:10px}
 .pillar p{font-size:16px;color:var(--ink-2)}
 @media(max-width:900px){.pillars{grid-template-columns:minmax(0,1fr)}.pillar .k{margin-bottom:20px}.personal .watermark{width:90vw;right:-25%;bottom:2%}}
@@ -466,13 +460,6 @@ footer nav a:hover{color:var(--ink)}
 </nav>
 <!-- desktop: floating WhatsApp -->
 <a class="fab js-wa" id="fab" href="#contact" target="_blank" rel="noopener" aria-label="בואו נדבר בוואטסאפ"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span>בואו נדבר בוואטסאפ</span></a>
-
-<!-- TEMPORARY font comparison - delete after choosing -->
-<div class="fpick" id="fpick" role="group" aria-label="השוואת גופן כותרות - זמני">
-  <span>גופן כותרות (זמני)</span>
-  <button type="button" data-f="heebo" aria-pressed="true">הקודם</button>
-  <button type="button" data-f="sec" aria-pressed="false" style="font-family:'Secular One'">Secular One</button>
-</div>
 
 <main id="main">
 
@@ -912,14 +899,6 @@ const rev = new IntersectionObserver(es => es.forEach(en => {
 $$('.rv, .reveal-img, #steps, .quote').forEach(el => rev.observe(el));
 
 $('#yr').textContent = new Date().getFullYear();
-
-/* TEMPORARY font comparison - delete after choosing */
-$('#fpick').addEventListener('click', e => {
-  const b = e.target.closest('button[data-f]'); if (!b) return;
-  $$('#fpick button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  document.documentElement.classList.toggle('f-sec', b.dataset.f === 'sec');
-  movePill();
-});
 }
 </script>
 </body>
