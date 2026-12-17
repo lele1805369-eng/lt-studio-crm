@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LT STUDIO · CRM</title>
-<meta name="claude:search" content="מערכת CRM בעברית לסטודיו קריאייטיב: לוח בקרה עם גרף הכנסות, צנרת לידים בתצוגת קנבן וטבלה, וניהול לקוחות ופרויקטים לפי סוג, עם שלבי עבודה מסומנים, אחוז התקדמות, משימות ודדליינים. עיצוב ורוד-נודה ופחם, מתחיל ריק ומתעדכן לפי הנתונים שלך. דומה ל-Notion או HubSpot קטן.">
+<meta name="claude:search" content="מערכת CRM בעברית לסטודיו קריאייטיב: לוח בקרה עם גרף הכנסות, צנרת לידים בתצוגת קנבן וטבלה, וניהול לקוחות ופרויקטים לפי סוג, עם שלבי עבודה מסומנים, אחוז התקדמות, משימות ודדליינים. מודול הכנסות והוצאות עם מחזורים חודשיים (10 עד 9), תשלומים קבועים, יתרה צפויה ובפועל והתראות. עיצוב ורוד-נודה ופחם, מתחיל ריק ומתעדכן לפי הנתונים שלך. דומה ל-Notion או HubSpot קטן.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E8D8D5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -70,13 +70,135 @@ th{color:var(--mut);font-weight:500;font-size:12px}tbody tr{transition:backgroun
 .ring{--p:0;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),rgba(58,50,48,.08) 0);display:grid;place-items:center;flex-shrink:0}
 .ring span{width:32px;height:32px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font-size:11px;font-weight:600}
 .col{min-width:230px;flex:1}.scroll{overflow-x:auto;max-width:100%}.grid>*{min-width:0}
+/* מודול הכנסות והוצאות */
+.fx-num{unicode-bidi:isolate;white-space:nowrap}
+.fx-k{font-size:12.5px;color:var(--mut)}.fx-v{font-weight:600;font-size:22px;letter-spacing:-.01em;margin-top:4px;line-height:1.25}.fx-big{font-size:30px}
+@media(max-width:639px){.fx-v{font-size:19px}.fx-big{font-size:26px}}
+.fx-in{color:#4C7A47}.fx-out{color:#8F5650}.fx-late{color:#A03E35}
+.fx-stat{border-top:3px solid transparent}
+.fx-rec{background:rgba(91,107,130,.12);color:#4A5A70}
+.fx-cyc{display:flex;align-items:center;gap:8px;padding:12px 14px}
+.fx-tabs{flex-wrap:nowrap;max-width:100%}
+.fx-tbl th{padding:10px 12px;text-align:right;white-space:nowrap}.fx-tbl td{padding:10px 12px;vertical-align:middle;text-align:right}
+.fx-tbl tbody tr{border-top:1px solid rgba(58,50,48,.08);cursor:pointer}
+.fx-sort{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0}.fx-sort:hover{color:var(--ink)}
+.fx-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:14px}
+.fx-alert{border-inline-start:3px solid var(--line)}
+.fx-flt{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.fx-flt>select.inp{width:auto;flex:1 1 150px}
+.fx-date{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px;flex:1 1 140px}.fx-date .inp{padding:6px 8px}
+@media(max-width:767px){.fx-flt>select.inp,.fx-date{flex:1 1 calc(50% - 8px)}}
 </style>
 </head>
 <body>
 <div id="root"></div>
+<script id="fin-core">
+/* ===== מודול הכנסות והוצאות: לוגיקה טהורה (מחזורים, תשלומים חוזרים, סיכומים, התראות) =====
+   כל הסכומים נשמרים באגורות (מספר שלם) כדי למנוע שגיאות עיגול.
+   כל התאריכים הם מחרוזות YYYY-MM-DD לפי אזור הזמן Asia/Jerusalem. */
+(function(g){
+'use strict';
+var TZ='Asia/Jerusalem',CYCLE_DAY=10;
+var pad=function(n){return String(n).padStart(2,'0')};
+function todayIL(now){var o={};new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now||new Date()).forEach(function(x){o[x.type]=x.value});return o.year+'-'+o.month+'-'+o.day}
+function parse(s){var a=s.split('-').map(Number);return{y:a[0],m:a[1],d:a[2]}}
+function ds(y,m,d){return new Date(Date.UTC(y,m-1,d)).toISOString().slice(0,10)}
+function dim(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate()}
+function addDays(s,n){var p=parse(s);return ds(p.y,p.m,p.d+n)}
+function daysBetween(a,b){var x=parse(a),y=parse(b);return Math.round((Date.UTC(y.y,y.m-1,y.d)-Date.UTC(x.y,x.m-1,x.d))/864e5)}
+var max=function(a,b){return a>b?a:b},min=function(a,b){return a<b?a:b};
+/* מחזור: מתחיל ב-10 לחודש ומסתיים ב-9 בחודש הבא. מפתח המחזור = שנה-חודש של תאריך ההתחלה */
+function cycleKey(date){var p=parse(date);if(p.d>=CYCLE_DAY)return p.y+'-'+pad(p.m);return p.m===1?(p.y-1)+'-12':p.y+'-'+pad(p.m-1)}
+function cycleRange(key){var a=key.split('-').map(Number);return{key:key,start:ds(a[0],a[1],CYCLE_DAY),end:ds(a[0],a[1]+1,CYCLE_DAY-1)}}
+function shiftCycle(key,n){var a=key.split('-').map(Number),t=a[0]*12+(a[1]-1)+n;return Math.floor(t/12)+'-'+pad(t%12+1)}
+function uid(p){return (p||'id')+'_'+(g.crypto&&g.crypto.randomUUID?g.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10))}
+/* כסף */
+function toAg(v){var n=typeof v==='number'?v:parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?Math.round(n*100):0}
+function paidOf(t,asOf){return (t.payments||[]).reduce(function(a,p){return (!asOf||p.date<=asOf)?a+p.amount:a},0)}
+function remainingOf(t,asOf){return t.cancelled?0:Math.max(0,t.amount-paidOf(t,asOf))}
+function lastPayDate(t){return (t.payments||[]).reduce(function(a,p){return p.date>a?p.date:a},'')}
+/* סטטוס נגזר מהנתונים, כך שלעולם אינו סותר את התשלומים: בוטל > שולם > באיחור > חלקי > צפוי */
+function statusOf(t,today,asOf){if(t.cancelled)return'cancelled';var p=paidOf(t,asOf);if(t.amount>0&&p>=t.amount)return'paid';if(t.due<(asOf||today))return'late';if(p>0)return'partial';return'expected'}
+/* מועדי תבנית חוזרת בטווח [from,to] */
+function occurrences(r,from,to){var out=[],lo=max(from,r.start),hi=r.end?min(to,r.end):to;if(lo>hi)return out;var d,s=parse(r.start);
+ if(r.freq==='w'){var k=Math.max(0,Math.ceil(daysBetween(r.start,lo)/7));d=addDays(r.start,7*k);while(d<=hi){out.push(d);d=addDays(d,7)}}
+ else if(r.freq==='y'){for(var y=parse(lo).y;y<=parse(hi).y;y++){d=ds(y,s.m,Math.min(s.d,dim(y,s.m)));if(d>=lo&&d<=hi)out.push(d)}}
+ else{var day=+r.day||s.d,c=parse(lo),yy=c.y,mm=c.m;for(var i=0;i<1200;i++){d=ds(yy,mm,Math.min(day,dim(yy,mm)));if(d>hi)break;if(d>=lo)out.push(d);mm++;if(mm>12){mm=1;yy++}}}
+ return out}
+function emptyData(){return{v:1,tx:[],rec:[],open:{},read:{},settings:{lead:3},lastCycle:null}}
+function normalize(raw){var d=emptyData();if(!raw||typeof raw!=='object')return d;
+ d.tx=Array.isArray(raw.tx)?raw.tx.filter(function(t){return t&&t.id&&t.due}).map(function(t){return Object.assign({payments:[],cancelled:false,notes:''},t,{payments:Array.isArray(t.payments)?t.payments:[]})}):[];
+ d.rec=Array.isArray(raw.rec)?raw.rec.filter(function(r){return r&&r.id&&r.start}):[];
+ d.open=raw.open&&typeof raw.open==='object'?raw.open:{};d.read=raw.read&&typeof raw.read==='object'?raw.read:{};
+ d.settings=Object.assign({lead:3},raw.settings||{});d.lastCycle=raw.lastCycle||null;return d}
+/* יצירת תנועות מתבניות חוזרות עד סוף המחזור הנוכחי. אידמפוטנטי: מפתח recKey ייחודי + genUntil מונעים כפילויות,
+   ותנועה שנמחקה ידנית לא תיווצר מחדש. מחזיר את אותו אובייקט אם לא היה שינוי. */
+function sync(data,today,nowIso){var cur=cycleKey(today),horizon=cycleRange(cur).end,changed=false,keys={},newTx=[];nowIso=nowIso||new Date().toISOString();
+ data.tx.forEach(function(t){if(t.recKey)keys[t.recKey]=1});
+ var rec=data.rec.map(function(r){if(!r.active||(r.genUntil&&r.genUntil>=horizon))return r;
+  var from=max(r.genUntil?addDays(r.genUntil,1):r.start,r.genFrom||r.start);
+  occurrences(r,from,horizon).forEach(function(d){var k=r.id+'|'+d;if(keys[k])return;keys[k]=1;
+   newTx.push({id:uid('t'),kind:r.kind,area:r.area,name:r.name,clientId:r.clientId||null,contact:r.contact||'',category:r.category||'',amount:r.amount,due:d,payments:[],cancelled:false,method:r.method||'',notes:'',recId:r.id,recKey:k,createdAt:nowIso,updatedAt:nowIso})});
+  changed=true;return Object.assign({},r,{genUntil:horizon})});
+ if(!changed&&data.lastCycle===cur)return data;
+ return Object.assign({},data,{rec:rec,tx:newTx.length?data.tx.concat(newTx):data.tx,lastCycle:cur})}
+/* החלת עריכת תבנית: שינוי חל על תשלומים עתידיים בלבד. אם applyOpen – מעודכנים גם מופעים שכבר נוצרו,
+   שמועדם טרם עבר, שלא שולם עליהם דבר ושלא בוטלו. היסטוריה לעולם אינה משתנה. */
+function updateRec(data,next,today,applyOpen,nowIso){nowIso=nowIso||new Date().toISOString();var prev=data.rec.find(function(r){return r.id===next.id});
+ var r=Object.assign({},next,{updatedAt:nowIso});
+ if(prev&&prev.amount!==r.amount)r.hist=(prev.hist||[]).concat([{date:today,from:prev.amount,to:r.amount}]);
+ if(prev&&!prev.active&&r.active)r.genFrom=max(r.genFrom||r.start,today);/* חידוש אחרי השהיה: לא יוצרים את התקופה המושהית */
+ var tx=data.tx;if(applyOpen)tx=tx.map(function(t){if(t.recId!==r.id||t.due<today||t.cancelled||(t.payments||[]).length)return t;
+  return Object.assign({},t,{amount:r.amount,name:r.name,area:r.area,category:r.category,method:r.method||'',clientId:r.clientId||null,contact:r.contact||'',updatedAt:nowIso})});
+ return Object.assign({},data,{rec:data.rec.map(function(x){return x.id===r.id?r:x}),tx:tx})}
+function nextOccurrence(r,today){if(!r.active)return null;var o=occurrences(r,max(today,r.genFrom||r.start),addDays(today,800));return o[0]||null}
+/* סיכומים */
+function firstCycle(data,today){var k=cycleKey(today);data.tx.forEach(function(t){var c=cycleKey(t.due);if(c<k)k=c;(t.payments||[]).forEach(function(p){var c2=cycleKey(p.date);if(c2<k)k=c2})});Object.keys(data.open).forEach(function(c){if(c<k)k=c});return k}
+function cash(data,kind,start,end){var s=0;data.tx.forEach(function(t){if(t.kind!==kind)return;(t.payments||[]).forEach(function(p){if(p.date>=start&&p.date<=end)s+=p.amount})});return s}
+function openingChain(data,today,upto){var k=firstCycle(data,today),res={},prev=null,guard=0;if(upto<k)k=upto;
+ while(k<=upto&&guard++<1200){var r=cycleRange(k),has=Object.prototype.hasOwnProperty.call(data.open,k)&&data.open[k]!==''&&data.open[k]!=null;
+  var op=has?+data.open[k]:(prev?prev.actual:0),act=op+cash(data,'inc',r.start,r.end)-cash(data,'exp',r.start,r.end);
+  res[k]={opening:op,manual:has,actual:act};prev=res[k];k=shiftCycle(k,1)}return res}
+function emptyAgg(){return{count:0,total:0,received:0,pending:0,late:0,remaining:0}}
+function summarize(data,key,today){var r=cycleRange(key),past=r.end<today,asOf=past?r.end:today,chain=openingChain(data,today,key)[key];
+ var A={inc:{all:emptyAgg(),social:emptyAgg(),music:emptyAgg()},exp:{all:emptyAgg(),biz:emptyAgg(),personal:emptyAgg()}};
+ var carry={inc:{count:0,amount:0},exp:{count:0,amount:0}},openIn=0,openOut=0,openCount=0;
+ data.tx.forEach(function(t){if(t.cancelled||t.due>r.end)return;var rem=remainingOf(t,asOf);
+  if(t.due>=r.start){var paid=Math.min(t.amount,paidOf(t,r.end));[A[t.kind].all,A[t.kind][t.area]].forEach(function(a){if(!a)return;a.count++;a.total+=t.amount;a.received+=paid;a.remaining+=rem;if(t.due<asOf)a.late+=rem;else a.pending+=rem});if(rem>0)openCount++}
+  else if(rem>0){carry[t.kind].count++;carry[t.kind].amount+=rem}
+  if(t.kind==='inc')openIn+=rem;else openOut+=rem});
+ var cin=cash(data,'inc',r.start,r.end),cout=cash(data,'exp',r.start,r.end);
+ return{key:key,start:r.start,end:r.end,past:past,future:r.start>today,asOf:asOf,inc:A.inc,exp:A.exp,carry:carry,
+  opening:chain.opening,openingManual:chain.manual,cashIn:cin,cashOut:cout,actual:chain.actual,openIn:openIn,openOut:openOut,
+  projected:chain.actual+openIn-openOut,openCount:openCount}}
+/* רשימת מחזורים להיסטוריה (מהחדש לישן) */
+function cycles(data,today){var out=[],k=cycleKey(today),f=firstCycle(data,today),guard=0;while(k>=f&&guard++<1200){out.push(k);k=shiftCycle(k,-1)}return out}
+/* התראות נגזרות מהנתונים; מצב "נקראה" נשמר לפי מזהה ההתראה */
+function alerts(data,today,clientName){var lead=+(data.settings&&data.settings.lead);if(!(lead>=0))lead=3;var cur=cycleKey(today),cr=cycleRange(cur),out=[],nm=function(t){return (clientName&&clientName(t))||t.name};
+ var push=function(o){o.read=!!data.read[o.id];out.push(o)};
+ data.tx.forEach(function(t){if(t.cancelled)return;var rem=remainingOf(t),inc=t.kind==='inc';
+  if(rem>0){var n=daysBetween(today,t.due);
+   if(n>0&&n<=lead)push({id:'up:'+t.id,group:t.kind,level:'soon',date:t.due,title:inc?'תשלום מתקרב':'הוצאה עומדת לרדת',desc:nm(t)+' · בעוד '+(n===1?'יום אחד':n+' ימים'),amount:rem,txId:t.id});
+   else if(n===0)push({id:'due:'+t.id,group:t.kind,level:'now',date:t.due,title:inc?'הגיע מועד התשלום וטרם התקבל':'מועד התשלום היום וטרם שולם',desc:nm(t),amount:rem,txId:t.id});
+   else if(n<0)push({id:'late:'+t.id,group:t.kind,level:'late',date:t.due,title:inc?'תשלום באיחור':'הוצאה שטרם שולמה לאחר המועד',desc:nm(t)+' · '+(-n===1?'יום אחד':-n+' ימים')+' מהמועד',amount:rem,txId:t.id})}
+  if(inc)(t.payments||[]).forEach(function(p){var n2=daysBetween(p.date,today);if(n2>=0&&n2<=7)push({id:'rcv:'+(p.id||t.id+p.date),group:'inc',level:'ok',date:p.date,title:'התקבל תשלום',desc:nm(t),amount:p.amount,txId:t.id})});
+  if(!inc&&t.recId&&t.due>=cr.start&&t.due<=cr.end&&(t.createdAt||'').slice(0,10)>=addDays(cr.start,-1))push({id:'gen:'+t.id,group:'exp',level:'info',date:max((t.createdAt||'').slice(0,10),cr.start),title:'הוצאה קבועה נוצרה למחזור',desc:nm(t)+' · מועד '+t.due.split('-').reverse().slice(0,2).join('.'),amount:t.amount,txId:t.id})});
+ var f=firstCycle(data,today);
+ if(data.tx.length||data.rec.length){push({id:'cyc:'+cur,group:'cyc',level:'info',date:cr.start,title:'התחיל מחזור חדש',desc:'מחזור '+fmtRange(cur)+(Object.prototype.hasOwnProperty.call(data.open,cur)?'':' · כדאי להזין יתרת פתיחה'),cycle:cur});
+  var prev=shiftCycle(cur,-1);if(prev>=f){var s=summarize(data,prev,today);if(s.inc.all.count||s.exp.all.count||s.cashIn||s.cashOut)push({id:'sum:'+prev,group:'cyc',level:'info',date:cr.start,title:'סיכום המחזור שהסתיים',desc:fmtRange(prev)+' · התקבל '+money(s.cashIn)+' · שולם '+money(s.cashOut)+' · יתרה בפועל '+money(s.actual),amount:null,cycle:prev})}
+  var c=summarize(data,cur,today).carry,cn=c.inc.count+c.exp.count;if(cn)push({id:'carry:'+cur,group:'cyc',level:'warn',date:cr.start,title:'תשלומים פתוחים הועברו למחזור הנוכחי',desc:(c.inc.count?c.inc.count+' הכנסות ('+money(c.inc.amount)+')':'')+(c.inc.count&&c.exp.count?' · ':'')+(c.exp.count?c.exp.count+' הוצאות ('+money(c.exp.amount)+')':''),amount:null,cycle:cur})}
+ var rank={late:0,now:1,warn:2,soon:3,info:4,ok:5};
+ return out.sort(function(a,b){return (a.read-b.read)||(rank[a.level]-rank[b.level])||b.date.localeCompare(a.date)})}
+function money(ag){var n=(ag||0)/100;return '₪'+n.toLocaleString('he-IL',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
+function fmtDate(s){if(!s)return'—';var p=parse(s);return pad(p.d)+'.'+pad(p.m)+'.'+p.y}
+function fmtRange(key){var r=cycleRange(key),a=parse(r.start),b=parse(r.end);return pad(a.d)+'.'+pad(a.m)+(a.y!==b.y?'.'+a.y:'')+'–'+pad(b.d)+'.'+pad(b.m)+'.'+b.y}
+g.LTFin={TZ:TZ,todayIL:todayIL,addDays:addDays,daysBetween:daysBetween,cycleKey:cycleKey,cycleRange:cycleRange,shiftCycle:shiftCycle,uid:uid,toAg:toAg,
+ paidOf:paidOf,remainingOf:remainingOf,lastPayDate:lastPayDate,statusOf:statusOf,occurrences:occurrences,emptyData:emptyData,normalize:normalize,sync:sync,
+ updateRec:updateRec,nextOccurrence:nextOccurrence,summarize:summarize,cycles:cycles,alerts:alerts,money:money,fmtDate:fmtDate,fmtRange:fmtRange,firstCycle:firstCycle};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
 <script type="text/babel">
 const {useState,useEffect,useMemo}=React;
-const P={plus:"M5 12h14M12 5v14",search:"M21 21l-4.3-4.3M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",grid:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",funnel:"M22 3H2l8 9.5V19l4 2v-8.5z",pen:"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z",trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"};
+const P={plus:"M5 12h14M12 5v14",search:"M21 21l-4.3-4.3M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",grid:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",funnel:"M22 3H2l8 9.5V19l4 2v-8.5z",pen:"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z",trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",wallet:"M20 7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h15V7M16 14h.01",repeat:"M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3",chevR:"M9 18l6-6-6-6",chevL:"M15 18l-6-6 6-6"};
 const I=({n,s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 const iso=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
 const TODAY=iso(0);
@@ -295,18 +417,332 @@ return <div>
 {tf&&<TaskForm init={tf.id?tf:null} onSave={saveT} onClose={()=>setTf(null)}/>}
 {csv&&<CsvModal title="ייצוא לקוחות ופרויקטים" text={csv} onClose={()=>setCsv(null)}/>}</div>}
 
+/* ===================== מודול הכנסות והוצאות (ממשק) ===================== */
+const FN=window.LTFin;
+const mny=FN.money,fdt=FN.fmtDate;
+const FAREA={inc:{social:'ניהול סושיאל ופרויקטים',music:'מוזיקה והופעות'},exp:{biz:'הוצאות עסקיות',personal:'הוצאות אישיות'}};
+const FCATS={social:['לקוח חודשי קבוע','ניהול סושיאל','יום צילום','עריכת סרטונים','הפקת פודקאסט','פרויקט חד-פעמי','שירות נוסף'],
+music:['הופעה','הופעה פרטית','הופעה באירוע','תמלוגים','פרויקט מוזיקלי','שיתוף פעולה','הכנסה נוספת ממוזיקה'],
+biz:['תוכנות ומנויים','ציוד צילום','עורכים וספקים','פרסום ושיווק','שירותים חיצוניים','הוצאות הפקה','הוצאה עסקית נוספת'],
+personal:['רכב','הלוואות','ביטוחים','מנויים','שכירות','הוצאות שוטפות','הוצאה אישית נוספת']};
+const FMETH=['כרטיס אשראי','הוראת קבע','העברה בנקאית','מזומן','ביט / פייבוקס','צ׳ק'];
+const FST={inc:{expected:'צפוי',partial:'התקבל חלקית',paid:'התקבל',late:'באיחור',cancelled:'בוטל'},exp:{expected:'צפויה',partial:'שולמה חלקית',paid:'שולמה',late:'באיחור',cancelled:'בוטלה'}};
+const FSTC={expected:{background:'rgba(91,107,130,.12)',color:'#4A5A70'},partial:{background:'rgba(200,140,40,.15)',color:'#8A5A12'},paid:{background:'rgba(95,140,90,.14)',color:'#4C7A47'},late:{background:'rgba(181,72,63,.12)',color:'#A03E35'},cancelled:{background:'rgba(58,50,48,.07)',color:'#7A6F6D',textDecoration:'line-through'}};
+const FFREQ={m:'חודשית',w:'שבועית',y:'שנתית'};
+const WDAY=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const PAYW={inc:'התקבל',exp:'שולם'};
+const agToStr=a=>a==null||a===''?'':String(+(a/100).toFixed(2));
+const Mn=({v,c})=><span dir="ltr" className={'fx-num '+(c||'')}>{mny(v)}</span>;
+const StTag=({t,today})=>{const s=FN.statusOf(t,today);return <span className="tag" style={FSTC[s]}>{FST[t.kind][s]}</span>};
+const RecTag=()=><span className="tag fx-rec" title="נוצרה מתבנית חוזרת"><I n="repeat" s={11}/> חוזרת</span>;
+
+function useTodayIL(){const [d,setD]=useState(()=>FN.todayIL());
+useEffect(()=>{const tick=()=>setD(FN.todayIL());const t=setInterval(tick,60000);const v=()=>document.visibilityState==='visible'&&tick();document.addEventListener('visibilitychange',v);window.addEventListener('focus',tick);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',v);window.removeEventListener('focus',tick)}},[]);return d}
+function loadFin(){const raw=localStorage.getItem('lt2_fin');if(!raw)return FN.emptyData();try{return FN.normalize(JSON.parse(raw))}catch(e){try{localStorage.setItem('lt2_fin_corrupt_'+Date.now(),raw)}catch(x){}return FN.emptyData()}}
+
+function Confirm({title,text,yes='מחיקה',onYes,onClose}){return <Modal title={title} onClose={onClose}><p className="text-sm mb-4" style={{lineHeight:1.6}}>{text}</p>
+<div className="flex gap-2"><button className="btn" style={{background:'#B5483F',color:'#fff'}} onClick={()=>{onYes();onClose()}}><I n="trash" s={14}/> {yes}</button><button className="btn ghost" onClick={onClose}>ביטול</button></div></Modal>}
+
+function ClientInfo({c,fin,today}){if(!c)return null;const act=(c.projects||[]).filter(p=>!p.done);const mine=fin.tx.filter(t=>t.kind==='inc'&&String(t.clientId)===String(c.id)&&!t.cancelled);
+const open=mine.reduce((a,t)=>a+FN.remainingOf(t),0),got=mine.reduce((a,t)=>a+FN.paidOf(t),0);
+return <div className="cream mb-3 text-sm"><div className="font-medium mb-1">{c.name}</div>
+<div className="mut text-xs mb-2">{[c.pkg,c.contact].filter(Boolean).join(' · ')||'אין פרטי קשר שמורים'}{c.renew?' · חידוש '+fdt(c.renew):''}</div>
+<div className="flex flex-wrap gap-1">{act.length?act.map(p=><span key={p.id} className="tag">{p.name}{+p.amount?' · '+ils(p.amount):''}</span>):<span className="mut text-xs">אין פרויקטים פעילים</span>}</div>
+{mine.length>0&&<div className="text-xs mt-2">בהכנסות: התקבל <Mn v={got} c="fx-in"/> · פתוח <Mn v={open}/></div>}</div>}
+
+/* טופס הכנסה / הוצאה / תבנית חוזרת */
+function EntryForm({mode,kind,init,clients,fin,today,onSave,onClose}){
+const isRec=mode==='rec',edit=!!(init&&init.id);
+const [v,setV]=useState(()=>{const i=init||{};return{area:i.area||(kind==='inc'?'social':'biz'),name:i.name||'',clientId:i.clientId!=null&&i.clientId!==''?String(i.clientId):'',other:!!(i.id&&!i.clientId),contact:i.contact||'',newClient:false,
+category:i.category||'',amount:agToStr(i.amount),due:i.due||today,notes:i.notes||'',method:i.method||'',cancelled:!!i.cancelled,
+payments:(i.payments||[]).map(p=>({...p,amount:agToStr(p.amount)})),recurring:isRec,freq:i.freq||'m',day:i.day?String(i.day):'',start:i.start||today,end:i.end||'',active:i.active!==false,applyOpen:true}});
+const set=(k,val)=>setV(o=>({...o,[k]:val}));const b=k=>e=>set(k,e.target.type==='checkbox'?e.target.checked:e.target.value);
+const client=v.clientId?clients.find(c=>String(c.id)===v.clientId):null;
+const amt=FN.toAg(v.amount),paid=v.payments.reduce((a,p)=>a+FN.toAg(p.amount),0),rec=v.recurring;
+const preview={kind,amount:amt,due:v.due,cancelled:v.cancelled,payments:v.payments.map(p=>({date:p.date,amount:FN.toAg(p.amount)}))};
+const errs=[];if(!(client||v.name.trim()))errs.push(kind==='inc'?'יש לבחור לקוחה או להזין שם גורם משלם':'יש להזין שם הוצאה');if(!(amt>0))errs.push('יש להזין סכום גדול מאפס');
+if(!rec&&!v.due)errs.push('יש להזין תאריך תשלום צפוי');if(rec&&!v.start)errs.push('יש להזין תאריך התחלה');if(rec&&v.end&&v.end<v.start)errs.push('תאריך הסיום מוקדם מתאריך ההתחלה');
+if(rec&&v.freq==='m'&&v.day&&!(+v.day>=1&&+v.day<=31))errs.push('יום החיוב צריך להיות בין 1 ל-31');
+if(!rec&&paid>amt)errs.push('סכום התשלומים עולה על הסכום לתשלום');if(!rec&&v.payments.some(p=>!p.date||!(FN.toAg(p.amount)>0)))errs.push('לכל תשלום יש להזין תאריך וסכום');if(!rec&&v.payments.some(p=>p.date>today))errs.push('תאריך תשלום בפועל לא יכול להיות עתידי');
+const addPay=full=>set('payments',[...v.payments,{id:FN.uid('p'),date:today,amount:full?agToStr(Math.max(0,amt-paid)):''}]);
+const setPay=(id,k,val)=>set('payments',v.payments.map(p=>p.id===id?{...p,[k]:val}:p));
+const pickClient=e=>{const x=e.target.value;if(x==='__other')return setV(o=>({...o,clientId:'',other:true}));const c=clients.find(c=>String(c.id)===x);setV(o=>({...o,clientId:x,other:false,name:c?c.name:o.name}))};
+const save=()=>{if(errs.length)return;const base={...(init||{}),kind,area:v.area,name:client?client.name:v.name.trim(),clientId:client?client.id:null,contact:client?'':v.contact.trim(),category:v.category.trim(),amount:amt,notes:v.notes.trim(),method:kind==='exp'?v.method:''};
+if(rec){const day=v.freq==='m'?(+v.day||+v.start.slice(8,10)):null;onSave({mode:'rec',obj:{...base,freq:v.freq,day,start:v.start,end:v.end||'',active:v.active},applyOpen:v.applyOpen,newClient:v.newClient&&!client})}
+else onSave({mode:'tx',obj:{...base,due:v.due,cancelled:v.cancelled,payments:v.payments.map(p=>({id:p.id,date:p.date,amount:FN.toAg(p.amount),note:p.note||''}))},newClient:v.newClient&&!client})};
+const title=(isRec?(edit?'עריכת ':'')+(kind==='inc'?'הכנסה חוזרת':'הוצאה קבועה'):(edit?(kind==='inc'?'עריכת הכנסה':'עריכת הוצאה'):(kind==='inc'?'הכנסה חדשה':'הוצאה חדשה')));
+const S=FN.statusOf(preview,today);
+return <Modal title={title} onClose={onClose}>
+<F l={kind==='inc'?'תחום פעילות':'סוג הוצאה'}><div className="flex gap-1 flex-wrap">{Object.entries(FAREA[kind]).map(([k,l])=><button type="button" key={k} className={'tab '+(v.area===k?'on':'')} onClick={()=>setV(o=>({...o,area:k,category:FCATS[o.area].includes(o.category)?'':o.category}))}>{l}</button>)}</div></F>
+{kind==='inc'?<>
+<F l="לקוחה / גורם משלם"><select className="inp" value={v.clientId||(v.other?'__other':'')} onChange={pickClient}><option value="">בחירה מרשימת הלקוחות…</option>{clients.map(c=><option key={c.id} value={String(c.id)}>{c.name}</option>)}<option value="__other">גורם משלם אחר / חדש (לא מה-CRM)</option></select></F>
+{!clients.length&&!v.other&&<p className="text-xs mut -mt-2 mb-3">אין עדיין לקוחות ב-CRM. אפשר לבחור "גורם משלם אחר".</p>}
+<ClientInfo c={client} fin={fin} today={today}/>
+{(v.other||(!client&&v.name))&&<><F l="שם הגורם המשלם"><input className="inp" value={v.name} onChange={b('name')} placeholder="שם לקוח, מפיק, מקום אירוע…"/></F>
+<F l="פרטי קשר (אופציונלי)"><input className="inp" value={v.contact} onChange={b('contact')}/></F>
+{!edit&&<label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={v.newClient} onChange={b('newClient')} style={{accentColor:'#D29A94'}}/> להוסיף גם כלקוחה חדשה ב-CRM</label>}</>}
+</>:<F l="שם ההוצאה"><input className="inp" value={v.name} onChange={b('name')} placeholder="Adobe, ביטוח רכב, עורך וידאו…"/></F>}
+<div className="grid grid-cols-2 gap-3"><F l="סכום (₪)"><input type="number" inputMode="decimal" min="0" step="0.01" className="inp" value={v.amount} onChange={b('amount')} dir="ltr" style={{textAlign:'right'}}/></F>
+<F l={kind==='inc'?'סוג השירות / ההכנסה':'קטגוריה'}><input className="inp" list={'fcat-'+v.area} value={v.category} onChange={b('category')} placeholder="הקלידו או בחרו"/><datalist id={'fcat-'+v.area}>{FCATS[v.area].map(x=><option key={x} value={x}/>)}</datalist></F></div>
+{kind==='exp'&&<F l="אמצעי תשלום"><input className="inp" list="fmeth" value={v.method} onChange={b('method')} placeholder="הקלידו או בחרו"/><datalist id="fmeth">{FMETH.map(x=><option key={x} value={x}/>)}</datalist></F>}
+{!edit&&!isRec&&<label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={v.recurring} onChange={b('recurring')} style={{accentColor:'#D29A94'}}/> <I n="repeat" s={14}/> {kind==='inc'?'הגדרה כהכנסה חוזרת (תשלום קבוע)':'הגדרה כהוצאה קבועה (חוזרת)'}</label>}
+{rec?<div className="cream mb-3">
+<div className="grid grid-cols-2 gap-3"><F l="תדירות"><select className="inp" value={v.freq} onChange={b('freq')}>{(kind==='inc'?['m']:['m','w','y']).map(k=><option key={k} value={k}>{FFREQ[k]}</option>)}</select></F>
+{v.freq==='m'?<F l={kind==='inc'?'יום התשלום בחודש':'יום החיוב בחודש'}><input type="number" min="1" max="31" className="inp" value={v.day} onChange={b('day')} placeholder={String(+v.start.slice(8,10)||'')}/></F>
+:<div className="text-xs mut self-center">{v.freq==='w'?'בכל יום '+WDAY[new Date(v.start+'T12:00:00Z').getUTCDay()]:'בכל '+fdt(v.start).slice(0,5)}<br/>(לפי תאריך ההתחלה)</div>}
+<F l="תאריך התחלה"><input type="date" className="inp" value={v.start} onChange={b('start')}/></F>
+<F l="תאריך סיום (אופציונלי)"><input type="date" className="inp" value={v.end} onChange={b('end')}/></F></div>
+<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.active} onChange={b('active')} style={{accentColor:'#D29A94'}}/> פעילה (כשהיא מושהית לא נוצרים תשלומים חדשים)</label>
+{edit&&<label className="flex items-start gap-2 text-sm mt-2"><input type="checkbox" checked={v.applyOpen} onChange={b('applyOpen')} style={{accentColor:'#D29A94',marginTop:4}}/> <span>לעדכן גם תשלומים שכבר נוצרו, שמועדם טרם הגיע ושלא שולם עליהם דבר. תשלומים קודמים ושולמו לא ישתנו.</span></label>}
+<p className="text-xs mut mt-2" style={{lineHeight:1.5}}>בכל מחזור (10 לחודש עד 9 בחודש הבא) נוצרת אוטומטית רשומה נפרדת לכל מועד, ללא כפילויות. {edit?'שינוי הסכום יחול על התשלומים העתידיים בלבד.':'מועד שחל במחזור הנוכחי ייווצר מיד; מועדים ממחזורים שכבר הסתיימו לא נוצרים.'}</p></div>
+:<>
+<F l="תאריך תשלום צפוי"><input type="date" className="inp" value={v.due} onChange={b('due')}/></F>
+<div className="cream mb-3"><div className="flex justify-between items-center mb-2"><span className="text-sm font-medium">{kind==='inc'?'תשלומים שהתקבלו בפועל':'תשלומים ששולמו בפועל'}</span><span className="tag" style={FSTC[S]}>{FST[kind][S]}</span></div>
+{!v.payments.length&&<p className="text-xs mut mb-2">טרם {kind==='inc'?'התקבל':'שולם'} תשלום. הסטטוס "באיחור" נקבע אוטומטית כשתאריך התשלום הצפוי עובר.</p>}
+{v.payments.map(p=><div key={p.id} className="flex gap-2 items-center mb-2"><input type="date" className="inp" style={{flex:1.3}} max={today} aria-label="תאריך תשלום בפועל" value={p.date} onChange={e=>setPay(p.id,'date',e.target.value)}/><input type="number" inputMode="decimal" min="0" step="0.01" className="inp" style={{flex:1}} dir="ltr" aria-label="סכום ששולם" value={p.amount} onChange={e=>setPay(p.id,'amount',e.target.value)}/><button type="button" className="ico" aria-label="הסרת תשלום" onClick={()=>set('payments',v.payments.filter(x=>x.id!==p.id))}><I n="x" s={14}/></button></div>)}
+<div className="flex flex-wrap gap-2">{paid<amt&&<button type="button" className="btn" style={{padding:'4px 12px',fontSize:13}} onClick={()=>addPay(true)}><I n="check" s={14}/> {PAYW[kind]} במלואו</button>}<button type="button" className="btn ghost" style={{padding:'4px 12px',fontSize:13}} onClick={()=>addPay(false)}><I n="plus" s={14}/> תשלום חלקי</button></div>
+{paid>0&&amt>0&&<div className="text-xs mt-2">{PAYW[kind]}: <Mn v={paid}/> · נותר: <Mn v={Math.max(0,amt-paid)}/></div>}</div>
+{edit&&<label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={v.cancelled} onChange={b('cancelled')} style={{accentColor:'#D29A94'}}/> {FST[kind].cancelled} (לא נספרת בסיכומים)</label>}</>}
+<F l="הערות"><textarea rows="2" className="inp" value={v.notes} onChange={b('notes')}/></F>
+{errs.length>0&&(v.name||v.amount||v.clientId)&&<div className="text-xs mb-2" style={{color:'#A03E35'}}>{errs[0]}</div>}
+<button className="btn w-full justify-center" disabled={errs.length>0} onClick={save}>{rec?'שמירת תבנית חוזרת':kind==='inc'?'שמירת הכנסה':'שמירת הוצאה'}</button></Modal>}
+
+/* פרטי תנועה מלאים */
+function TxDetail({t,fin,today,clients,onEdit,onDel,onPay,onDelPay,onCancel,onOpenRec,onClose}){
+const [amt,setAmt]=useState(()=>agToStr(FN.remainingOf(t))),[date,setDate]=useState(today),[note,setNote]=useState('');
+const rem=FN.remainingOf(t),paid=FN.paidOf(t),r=t.recId&&fin.rec.find(x=>x.id===t.recId),c=t.clientId!=null&&clients.find(x=>String(x.id)===String(t.clientId));
+const a=FN.toAg(amt),late=!t.cancelled&&rem>0&&t.due<today;
+const Row=({k,children})=><div className="fx-row"><span className="mut">{k}</span><span className="text-left" style={{textAlign:'left'}}>{children}</span></div>;
+return <Modal title={t.kind==='inc'?'פרטי הכנסה':'פרטי הוצאה'} onClose={onClose}>
+<div className="flex justify-between items-start gap-2 mb-1"><div className="serif text-xl">{c?c.name:t.name}</div><StTag t={t} today={today}/></div>
+<div className="fx-v fx-big mb-3"><Mn v={t.amount} c={t.kind==='inc'?'fx-in':'fx-out'}/></div>
+{late&&<div className="cream mb-3 text-sm" style={{borderColor:'rgba(181,72,63,.35)',color:'#A03E35'}}>באיחור של {FN.daysBetween(t.due,today)} ימים מתאריך התשלום המקורי ({fdt(t.due)}).</div>}
+<div className="mb-3">
+<Row k={t.kind==='inc'?'תחום פעילות':'סוג'}>{FAREA[t.kind][t.area]}</Row>
+<Row k={t.kind==='inc'?'סוג שירות / הכנסה':'קטגוריה'}>{t.category||'—'}</Row>
+<Row k="תאריך תשלום צפוי">{fdt(t.due)}</Row>
+<Row k="תאריך תשלום בפועל">{FN.lastPayDate(t)?fdt(FN.lastPayDate(t)):'—'}</Row>
+<Row k="שייך למחזור">{FN.fmtRange(FN.cycleKey(t.due))}</Row>
+<Row k={PAYW[t.kind]}><Mn v={paid}/></Row><Row k="נותר"><Mn v={rem}/></Row>
+{t.kind==='exp'&&<Row k="אמצעי תשלום">{t.method||'—'}</Row>}
+{!c&&t.contact&&<Row k="פרטי קשר">{t.contact}</Row>}
+{t.recId&&<Row k="מקור"><button className="tag fx-rec" style={{cursor:'pointer'}} onClick={()=>r&&onOpenRec(r)} disabled={!r}><I n="repeat" s={11}/> {r?'תבנית חוזרת · '+FFREQ[r.freq]:'תבנית חוזרת (נמחקה)'}</button></Row>}
+{t.notes&&<div className="text-sm mt-2" style={{whiteSpace:'pre-wrap'}}>{t.notes}</div>}
+<div className="text-xs mut mt-2">נוצרה {t.createdAt?new Date(t.createdAt).toLocaleString('he-IL',{timeZone:FN.TZ}):'—'} · עודכנה {t.updatedAt?new Date(t.updatedAt).toLocaleString('he-IL',{timeZone:FN.TZ}):'—'}</div></div>
+{c&&<ClientInfo c={c} fin={fin} today={today}/>}
+<div className="cream mb-3"><div className="text-sm font-medium mb-2">היסטוריית תשלומים</div>
+{!(t.payments||[]).length&&<p className="text-xs mut mb-2">עדיין אין תשלומים.</p>}
+{[...(t.payments||[])].sort((x,y)=>x.date.localeCompare(y.date)).map(p=><div key={p.id||p.date} className="flex justify-between items-center text-sm py-1"><span>{fdt(p.date)}{p.note?<span className="mut"> · {p.note}</span>:null}</span><span className="flex items-center gap-1"><Mn v={p.amount}/><button className="ico" aria-label="מחיקת תשלום" onClick={()=>onDelPay(p)}><I n="x" s={13}/></button></span></div>)}
+{!t.cancelled&&rem>0&&<div className="mt-2 pt-2" style={{borderTop:'1px solid rgba(58,50,48,.1)'}}>
+<div className="flex gap-2 mb-2"><input type="number" inputMode="decimal" min="0" step="0.01" dir="ltr" className="inp" aria-label="סכום" value={amt} onChange={e=>setAmt(e.target.value)}/><input type="date" className="inp" max={today} aria-label="תאריך" value={date} onChange={e=>setDate(e.target.value)}/></div>
+<input className="inp mb-2" placeholder="הערה לתשלום (אופציונלי)" value={note} onChange={e=>setNote(e.target.value)}/>
+<div className="flex flex-wrap gap-2"><button className="btn" style={{padding:'5px 12px',fontSize:13}} onClick={()=>onPay(t,rem,today,'')}><I n="check" s={14}/> {PAYW[t.kind]} במלואו היום</button>
+<button className="btn ghost" style={{padding:'5px 12px',fontSize:13}} disabled={!(a>0)||a>rem||!date||date>today} onClick={()=>{onPay(t,a,date,note);setNote('')}}><I n="plus" s={14}/> רישום תשלום{a>0&&a<rem?' חלקי':''}</button></div>
+{a>rem&&<div className="text-xs mt-1" style={{color:'#A03E35'}}>הסכום גבוה מהיתרה לתשלום ({mny(rem)})</div>}</div>}</div>
+<div className="flex flex-wrap gap-2"><button className="btn ghost" onClick={()=>onEdit(t)}><I n="pen" s={14}/> עריכה</button>
+<button className="btn ghost" onClick={()=>onCancel(t)}>{t.cancelled?'שחזור (ביטול הביטול)':'סימון כ'+FST[t.kind].cancelled}</button>
+<button className="btn ghost" style={{color:'#A03E35'}} onClick={()=>onDel(t)}><I n="trash" s={14}/> מחיקה</button></div></Modal>}
+
+function OpeningForm({S,onSave,onClose}){const [v,setV]=useState(S.openingManual?agToStr(S.opening):'');
+return <Modal title="יתרת פתיחה למחזור" onClose={onClose}><p className="text-sm mut mb-3" style={{lineHeight:1.6}}>מחזור {FN.fmtRange(S.key)}. הזיני את היתרה בחשבון בתחילת המחזור, כדי שהתחזית תתבסס על המצב בפועל. אם לא הוזנה, היתרה מחושבת מהיתרה בפועל בסוף המחזור הקודם ({mny(S.openingManual?0:S.opening)}).</p>
+<F l="יתרת פתיחה (₪)"><input type="number" inputMode="decimal" step="0.01" dir="ltr" className="inp" value={v} onChange={e=>setV(e.target.value)} autoFocus/></F>
+<div className="flex gap-2"><button className="btn" disabled={v===''||!isFinite(parseFloat(v))} onClick={()=>onSave(FN.toAg(v))}>שמירה</button>{S.openingManual&&<button className="btn ghost" onClick={()=>onSave(null)}>חזרה לחישוב אוטומטי</button>}</div></Modal>}
+
+function Stat({k,v,c,sub,accent,big}){return <div className="card fx-stat" style={{borderTopColor:accent||'transparent'}}><div className="fx-k">{k}</div><div className={'fx-v '+(big?'fx-big':'')}><Mn v={v} c={c}/></div>{sub&&<div className="text-xs mut mt-1">{sub}</div>}</div>}
+
+function TxList({kind,rows,today,cname,carry,onOpen,onPay,onEdit,onDel,sort,setSort}){
+const SH=({k,children})=><button className="fx-sort" onClick={()=>setSort(s=>({k,dir:s.k===k?-s.dir:1}))}>{children}{sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</button>;
+if(!rows.length)return <p className="text-sm mut py-3">אין תנועות להצגה.</p>;
+const open=t=>!t.cancelled&&FN.remainingOf(t)>0;
+const tot=rows.filter(t=>!t.cancelled),sum=f=>tot.reduce((a,t)=>a+f(t),0);
+const Acts=({t})=><span className="whitespace-nowrap" onClick={e=>e.stopPropagation()}>{open(t)&&<button className="ico" title={'סימון כ'+FST[kind].paid} aria-label={'סימון כ'+FST[kind].paid} onClick={()=>onPay(t,FN.remainingOf(t),today,'')}><I n="check"/></button>}<button className="ico" aria-label="עריכה" onClick={()=>onEdit(t)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>onDel(t)}><I n="trash"/></button></span>;
+const Name=({t})=><><span className="font-medium">{cname(t)}</span>{t.recId&&<> <RecTag/></>}{carry(t)&&<> <span className="tag" style={FSTC.late}>ממחזור קודם</span></>}</>;
+const Due=({t})=>{const n=FN.daysBetween(today,t.due),o=open(t);return <span>{fdt(t.due)}{o&&n<0?<span className="block text-xs fx-late">באיחור {-n} ימים</span>:o&&n<=3?<span className="block text-xs" style={{color:'#8A5A12'}}>{n===0?'היום':'בעוד '+n+' ימים'}</span>:null}</span>};
+return <>
+<div className="hidden md:block scroll"><table className="w-full text-sm fx-tbl"><thead><tr style={{background:'#FBF8F7'}}>
+<th>{kind==='inc'?'לקוחה / גורם משלם':'שם ההוצאה'}</th><th><SH k="amount">סכום</SH></th><th>{kind==='inc'?'סוג שירות':'קטגוריה'}</th><th><SH k="due">תאריך צפוי</SH></th><th>תאריך בפועל</th><th>סטטוס</th>{kind==='exp'&&<th>אמצעי תשלום</th>}<th>הערות</th><th/></tr></thead>
+<tbody>{rows.map(t=><tr key={t.id} onClick={()=>onOpen(t)} style={t.cancelled?{opacity:.6}:{}}><td><Name t={t}/></td>
+<td className="whitespace-nowrap"><Mn v={t.amount}/>{FN.paidOf(t)>0&&FN.paidOf(t)<t.amount&&<span className="block text-xs mut">{PAYW[kind]} {mny(FN.paidOf(t))}</span>}</td>
+<td>{t.category||'—'}</td><td className="whitespace-nowrap"><Due t={t}/></td><td className="whitespace-nowrap">{FN.lastPayDate(t)?fdt(FN.lastPayDate(t)):'—'}</td><td><StTag t={t} today={today}/></td>
+{kind==='exp'&&<td>{t.method||'—'}</td>}<td className="mut" style={{maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={t.notes}>{t.notes||''}</td><td><Acts t={t}/></td></tr>)}</tbody>
+<tfoot><tr style={{borderTop:'1px solid var(--line)',background:'#FBF8F7'}}><td className="font-medium">סה״כ ({tot.length})</td><td className="font-medium"><Mn v={sum(t=>t.amount)}/></td><td colSpan={kind==='exp'?7:6} className="text-xs mut">{PAYW[kind]} {mny(sum(t=>Math.min(t.amount,FN.paidOf(t))))} · פתוח {mny(sum(t=>FN.remainingOf(t)))}</td></tr></tfoot></table></div>
+<div className="md:hidden space-y-2">{rows.map(t=><div key={t.id} className="cream" onClick={()=>onOpen(t)} style={{cursor:'pointer',...(t.cancelled?{opacity:.6}:{})}}>
+<div className="flex justify-between items-start gap-2"><div className="min-w-0"><Name t={t}/><div className="text-xs mut mt-0.5">{t.category||(kind==='inc'?FAREA.inc[t.area]:FAREA.exp[t.area])}</div></div><div className="text-left" style={{textAlign:'left'}}><div className="font-medium"><Mn v={t.amount}/></div>{FN.paidOf(t)>0&&FN.paidOf(t)<t.amount&&<div className="text-xs mut">{PAYW[kind]} {mny(FN.paidOf(t))}</div>}</div></div>
+<div className="flex justify-between items-center gap-2 mt-2"><div className="flex flex-wrap items-center gap-2 text-xs"><StTag t={t} today={today}/><Due t={t}/></div><Acts t={t}/></div></div>)}
+<div className="text-xs mut px-1">סה״כ {mny(sum(t=>t.amount))} · {PAYW[kind]} {mny(sum(t=>Math.min(t.amount,FN.paidOf(t))))} · פתוח {mny(sum(t=>FN.remainingOf(t)))}</div></div></>}
+
+function RecList({kind,recs,today,cname,onEdit,onToggle,onStop,onDel}){
+if(!recs.length)return <p className="text-sm mut">{kind==='inc'?'אין הכנסות חוזרות. אפשר להגדיר אותן בעת הוספת הכנסה (סימון "הגדרה כהכנסה חוזרת").':'אין הוצאות קבועות. אפשר להגדיר אותן בעת הוספת הוצאה (סימון "הגדרה כהוצאה קבועה").'}</p>;
+return <div className="grid md:grid-cols-2 gap-3">{recs.map(r=>{const nx=FN.nextOccurrence(r,today),ended=r.end&&r.end<today;return <div key={r.id} className="cream">
+<div className="flex justify-between items-start gap-2"><div className="min-w-0"><div className="font-medium">{cname(r)}</div><div className="text-xs mut">{FAREA[kind][r.area]}{r.category?' · '+r.category:''}</div></div><div className="font-medium"><Mn v={r.amount} c={kind==='inc'?'fx-in':'fx-out'}/></div></div>
+<div className="flex flex-wrap gap-1 mt-2 items-center"><span className="tag fx-rec"><I n="repeat" s={11}/> {FFREQ[r.freq]}{r.freq==='m'?' · ב-'+r.day+' לחודש':r.freq==='w'?' · יום '+WDAY[new Date(r.start+'T12:00:00Z').getUTCDay()]:' · '+fdt(r.start).slice(0,5)}</span>
+{ended?<span className="tag" style={FSTC.cancelled}>הסתיימה</span>:r.active?<span className="tag ok">פעילה</span>:<span className="tag" style={FSTC.partial}>מושהית</span>}
+{kind==='exp'&&r.method&&<span className="tag">{r.method}</span>}{nx&&!ended&&<span className="text-xs mut">מועד הבא: {fdt(nx)}</span>}</div>
+<div className="text-xs mut mt-1">מ-{fdt(r.start)}{r.end?' עד '+fdt(r.end):' · ללא תאריך סיום'}{(r.hist||[]).length?' · הסכום עודכן '+r.hist.length+' פעמים':''}</div>
+<div className="flex flex-wrap gap-1 mt-2">{!ended&&<button className="btn ghost" style={{padding:'3px 10px',fontSize:12}} onClick={()=>onToggle(r)}>{r.active?'השהיה':'הפעלה מחדש'}</button>}<button className="btn ghost" style={{padding:'3px 10px',fontSize:12}} onClick={()=>onEdit(r)}><I n="pen" s={12}/> עריכה</button>{!ended&&<button className="btn ghost" style={{padding:'3px 10px',fontSize:12}} onClick={()=>onStop(r)}>הפסקה</button>}<button className="ico" aria-label="מחיקת תבנית" onClick={()=>onDel(r)}><I n="trash" s={14}/></button></div></div>})}</div>}
+
+function Finance({fin,setFin,clients,setClients,q,today,req,clearReq}){
+const cur=FN.cycleKey(today);
+const [view,setView]=useState('over'),[sel,setSel]=useState(null),[form,setForm]=useState(null),[detail,setDetail]=useState(null),[confirm,setConfirm]=useState(null),[opening,setOpening]=useState(false),[cycD,setCycD]=useState(null),[csv,setCsv]=useState(null);
+const [flt,setFlt]=useState({area:'',cat:'',rt:'',st:'',from:'',to:''}),[sort,setSort]=useState({k:'due',dir:1}),[showRead,setShowRead]=useState(false),[ag,setAg]=useState('');
+const key=sel||cur;
+useEffect(()=>{if(req){setForm({mode:'tx',kind:req.kind});clearReq()}},[req]);
+useEffect(()=>{setFlt({area:'',cat:'',rt:'',st:'',from:'',to:''})},[view]);
+const cmap=useMemo(()=>{const m={};clients.forEach(c=>m[String(c.id)]=c);return m},[clients]);
+const cname=t=>t.clientId!=null&&cmap[String(t.clientId)]?cmap[String(t.clientId)].name:t.name;
+const S=useMemo(()=>FN.summarize(fin,key,today),[fin,key,today]);
+const AL=useMemo(()=>FN.alerts(fin,today,cname),[fin,today,cmap]);
+const unread=AL.filter(a=>!a.read).length;
+const now=()=>new Date().toISOString();
+const upTx=(id,fn)=>setFin(d=>({...d,tx:d.tx.map(t=>t.id===id?{...fn(t),updatedAt:now()}:t)}));
+const ensureClient=(o,newClient)=>{if(!newClient||!o.name)return o;const id=nid();setClients(cs=>[...cs,{id,name:o.name,contact:o.contact||'',pkg:'',renew:'',projects:[]}]);return{...o,clientId:id,contact:''}};
+const onSave=({mode,obj,applyOpen,newClient})=>{obj=ensureClient(obj,newClient);const ts=now();
+ if(mode==='rec'){if(obj.id)setFin(d=>FN.updateRec(d,obj,today,applyOpen));
+  else setFin(d=>({...d,rec:[...d.rec,{...obj,id:FN.uid('r'),genFrom:obj.start>FN.cycleRange(cur).start?obj.start:FN.cycleRange(cur).start,hist:[],createdAt:ts,updatedAt:ts}]}))}
+ else if(obj.id)setFin(d=>({...d,tx:d.tx.map(t=>t.id===obj.id?{...obj,updatedAt:ts}:t)}));
+ else setFin(d=>({...d,tx:[...d.tx,{...obj,id:FN.uid('t'),recId:null,createdAt:ts,updatedAt:ts}]}));
+ setForm(null)};
+const onPay=(t,amount,date,note)=>{if(!(amount>0))return;upTx(t.id,x=>({...x,payments:[...(x.payments||[]),{id:FN.uid('p'),date,amount:Math.min(amount,FN.remainingOf(x)),note:note||''}]}))};
+const onDelPay=t=>p=>setConfirm({title:'מחיקת תשלום',text:`למחוק את התשלום מ-${fdt(p.date)} על סך ${mny(p.amount)}? התנועה תחזור להיות פתוחה בהתאם.`,onYes:()=>upTx(t.id,x=>({...x,payments:x.payments.filter(y=>y!==p&&!(p.id&&y.id===p.id))}))});
+const onDel=t=>setConfirm({title:t.kind==='inc'?'מחיקת הכנסה':'מחיקת הוצאה',text:`למחוק לצמיתות את "${cname(t)}" (${mny(t.amount)}, ${fdt(t.due)}) כולל היסטוריית התשלומים שלה?${t.recId?' תנועה שנוצרה מתבנית חוזרת לא תיווצר מחדש.':''} אם רק לא צפוי תשלום, עדיף לסמן "בוטל".`,onYes:()=>{setFin(d=>({...d,tx:d.tx.filter(x=>x.id!==t.id)}));setDetail(null)}});
+const onCancel=t=>upTx(t.id,x=>({...x,cancelled:!x.cancelled}));
+const recAct={onEdit:r=>setForm({mode:'rec',kind:r.kind,init:r}),
+ onToggle:r=>setFin(d=>FN.updateRec(d,{...r,active:!r.active},today,false)),
+ onStop:r=>setConfirm({title:'הפסקת תבנית חוזרת',yes:'הפסקה',text:`להפסיק את "${cname(r)}" החל מהיום? לא ייווצרו תשלומים חדשים. כל התשלומים שכבר נוצרו נשארים בהיסטוריה.`,onYes:()=>setFin(d=>FN.updateRec(d,{...r,end:today<r.start?r.start:today},today,false))}),
+ onDel:r=>setConfirm({title:'מחיקת תבנית חוזרת',text:`למחוק את התבנית "${cname(r)}"? התשלומים שכבר נוצרו ממנה יישארו בהיסטוריה, ולא ייווצרו תשלומים חדשים.`,onYes:()=>setFin(d=>({...d,rec:d.rec.filter(x=>x.id!==r.id)}))})};
+const markRead=(ids,val=true)=>setFin(d=>{const read={...d.read};ids.forEach(i=>{if(val)read[i]=1;else delete read[i]});return{...d,read}});
+const inCycle=t=>t.due>=S.start&&t.due<=S.end;
+const carry=t=>key===cur&&t.due<S.start&&!t.cancelled&&FN.remainingOf(t)>0;
+const ql=q.trim().toLowerCase();
+const rows=(kind,area)=>{let L=fin.tx.filter(t=>t.kind===kind&&t.area===area);
+ L=flt.from||flt.to?L.filter(t=>(!flt.from||t.due>=flt.from)&&(!flt.to||t.due<=flt.to)):L.filter(t=>inCycle(t)||carry(t));
+ if(flt.st)L=L.filter(t=>FN.statusOf(t,today)===flt.st);if(flt.rt)L=L.filter(t=>flt.rt==='rec'?!!t.recId:!t.recId);if(flt.cat)L=L.filter(t=>(t.category||'')===flt.cat);
+ if(ql)L=L.filter(t=>[cname(t),t.name,t.category,t.notes,t.contact,t.method].join(' ').toLowerCase().includes(ql));
+ return L.sort((a,b)=>(sort.k==='amount'?a.amount-b.amount:a.due.localeCompare(b.due))*sort.dir||(a.createdAt||'').localeCompare(b.createdAt||''))};
+const openTx=t=>setDetail(t.id);
+const L={today,cname,carry,onOpen:openTx,onPay,onEdit:t=>setForm({mode:'tx',kind:t.kind,init:t}),onDel,sort,setSort};
+const cycLabel=key===cur?'מחזור נוכחי':key<cur?'מחזור קודם':'מחזור עתידי';
+const left=FN.daysBetween(today,S.end);
+const tabs=[['over','תמונת מצב'],['inc','הכנסות'],['exp','הוצאות'],['hist','היסטוריית מחזורים'],['alerts','התראות'+(unread?` (${unread})`:'')]];
+const empty=!fin.tx.length&&!fin.rec.length;
+const dt=detail&&fin.tx.find(t=>t.id===detail);
+const exportCsv=kind=>{const R=Object.keys(FAREA[kind]).flatMap(a=>rows(kind,a));setCsv(csvOf(R,[[kind==='inc'?'לקוחה / גורם משלם':'שם ההוצאה',cname],['סכום',r=>r.amount/100],[kind==='inc'?'תחום':'סוג',r=>FAREA[kind][r.area]],[kind==='inc'?'סוג שירות':'קטגוריה',r=>r.category],['תאריך צפוי',r=>r.due],['תאריך בפועל',r=>FN.lastPayDate(r)],['שולם',r=>FN.paidOf(r)/100],['סטטוס',r=>FST[kind][FN.statusOf(r,today)]],['חוזרת',r=>r.recId?'כן':''],...(kind==='exp'?[['אמצעי תשלום',r=>r.method]]:[]),['הערות',r=>r.notes]]))};
+
+const CycleBar=()=><div className="card fx-cyc mb-4"><button className="ico" aria-label="המחזור הקודם" onClick={()=>setSel(FN.shiftCycle(key,-1)===cur?null:FN.shiftCycle(key,-1))}><I n="chevR" s={20}/></button>
+<div className="flex-1 text-center min-w-0"><div className="fx-k">{cycLabel}{key===cur&&<> · {left===0?'מסתיים היום':`נותרו ${left+1} ימים`}</>}</div><div className="serif text-lg" dir="ltr" style={{unicodeBidi:'isolate'}}>{FN.fmtRange(key)}</div>
+{key!==cur&&<button className="tag" style={{cursor:'pointer',marginTop:4}} onClick={()=>setSel(null)}>חזרה למחזור הנוכחי</button>}
+{S.future&&<div className="text-xs mut mt-1">תשלומים חוזרים נוצרים אוטומטית כשהמחזור מתחיל.</div>}</div>
+<button className="ico" aria-label="המחזור הבא" onClick={()=>setSel(FN.shiftCycle(key,1)===cur?null:FN.shiftCycle(key,1))}><I n="chevL" s={20}/></button></div>;
+
+const Filters=({kind})=>{const cats=[...new Set(fin.tx.filter(t=>t.kind===kind&&t.category).map(t=>t.category))].sort();const st=FST[kind];return <div className="card mb-4 fx-flt" style={{padding:12}}>
+<select className="inp" aria-label="תחום" value={flt.area} onChange={e=>setFlt({...flt,area:e.target.value})}><option value="">{kind==='inc'?'כל התחומים':'עסקיות ואישיות'}</option>{Object.entries(FAREA[kind]).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+<select className="inp" aria-label="סטטוס" value={flt.st} onChange={e=>setFlt({...flt,st:e.target.value})}><option value="">כל הסטטוסים</option>{Object.entries(st).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+<select className="inp" aria-label="סוג תנועה" value={flt.rt} onChange={e=>setFlt({...flt,rt:e.target.value})}><option value="">חד-פעמיות וחוזרות</option><option value="one">חד-פעמיות</option><option value="rec">חוזרות</option></select>
+<select className="inp" aria-label="קטגוריה" value={flt.cat} onChange={e=>setFlt({...flt,cat:e.target.value})}><option value="">כל הקטגוריות</option>{cats.map(c=><option key={c}>{c}</option>)}</select>
+<label className="fx-date"><span>מתאריך</span><input type="date" className="inp" value={flt.from} onChange={e=>setFlt({...flt,from:e.target.value})}/></label>
+<label className="fx-date"><span>עד</span><input type="date" className="inp" value={flt.to} onChange={e=>setFlt({...flt,to:e.target.value})}/></label>
+<select className="inp md:hidden" aria-label="מיון" value={sort.k+sort.dir} onChange={e=>{const v=e.target.value;setSort({k:v.startsWith('amount')?'amount':'due',dir:v.endsWith('-1')?-1:1})}}><option value="due1">מיון: תאריך (מוקדם קודם)</option><option value="due-1">מיון: תאריך (מאוחר קודם)</option><option value="amount-1">מיון: סכום (גבוה קודם)</option><option value="amount1">מיון: סכום (נמוך קודם)</option></select>
+{(flt.area||flt.st||flt.rt||flt.cat||flt.from||flt.to)&&<button className="btn ghost" style={{padding:'6px 12px',fontSize:13}} onClick={()=>setFlt({area:'',cat:'',rt:'',st:'',from:'',to:''})}>ניקוי סינון</button>}
+{(flt.from||flt.to)&&<div className="text-xs mut w-full">מוצגות תנועות לפי טווח התאריכים שנבחר, מכל המחזורים.</div>}
+{ql&&<div className="text-xs mut w-full">חיפוש: "{q}"</div>}</div>};
+
+const Section=({kind,area})=>{const R=rows(kind,area),a=S[kind][area];return <div className="card mb-4"><div className="flex flex-wrap justify-between items-baseline gap-2 mb-3"><h3 className="serif text-lg">{FAREA[kind][area]}</h3>
+<div className="text-xs mut">במחזור: <Mn v={a.total}/> · {PAYW[kind]} <Mn v={a.received} c={kind==='inc'?'fx-in':''}/> · ממתין <Mn v={a.pending}/>{a.late>0&&<> · באיחור <Mn v={a.late} c="fx-late"/></>}</div></div><TxList kind={kind} rows={R} {...L}/></div>};
+
+const KindView=({kind})=>{const I_=kind==='inc',areas=Object.keys(FAREA[kind]).filter(a=>!flt.area||flt.area===a),recs=fin.rec.filter(r=>r.kind===kind&&(!ql||[cname(r),r.name,r.category].join(' ').toLowerCase().includes(ql)));
+return <><div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">{Object.keys(FAREA[kind]).map(a=><Stat key={a} k={FAREA[kind][a]} v={S[kind][a].total} sub={<>{PAYW[kind]} {mny(S[kind][a].received)} · פתוח {mny(S[kind][a].remaining)}</>}/>)}
+<Stat k={I_?'סך כל ההכנסות':'סך כל ההוצאות'} v={S[kind].all.total} c={I_?'fx-in':'fx-out'} accent={I_?'#4C7A47':'#8F5650'} sub={<>{PAYW[kind]} {mny(S[kind].all.received)} · פתוח {mny(S[kind].all.remaining)}</>}/></div>
+{S.carry[kind].count>0&&<div className="cream mb-4 text-sm" style={{borderColor:'rgba(181,72,63,.3)'}}>{S.carry[kind].count} {I_?'תשלומים פתוחים':'הוצאות פתוחות'} ממחזורים קודמים (<Mn v={S.carry[kind].amount}/>) מוצגים כאן עם סימון "ממחזור קודם". הם נספרים במחזור המקורי שלהם ולא בסיכומי המחזור הזה.</div>}
+<div className="flex flex-wrap gap-2 justify-between items-center mb-3"><span/><div className="flex gap-2"><button className="btn ghost" onClick={()=>exportCsv(kind)}><I n="dl"/> CSV</button><button className="btn" onClick={()=>setForm({mode:'tx',kind})}><I n="plus"/> {I_?'הוספת הכנסה':'הוספת הוצאה'}</button></div></div>
+{Filters({kind})}
+{areas.map(a=><React.Fragment key={a}>{Section({kind,area:a})}</React.Fragment>)}
+<div className="card"><div className="flex flex-wrap justify-between items-center gap-2 mb-3"><h3 className="serif text-lg flex items-center gap-2"><I n="repeat" s={16}/> {I_?'הכנסות חוזרות':'הוצאות קבועות'} <span className="cnt">{recs.length}</span></h3><button className="btn ghost" onClick={()=>setForm({mode:'rec',kind})}><I n="plus"/> {I_?'הכנסה חוזרת':'הוצאה קבועה'}</button></div>
+<p className="text-xs mut mb-3">אלה התבניות. מכל תבנית פעילה נוצרת בכל מחזור רשומה נפרדת, שמופיעה בטבלאות למעלה עם הסימון "חוזרת".</p>
+<RecList kind={kind} recs={recs} today={today} cname={cname} {...recAct}/></div></>};
+
+const BalRow=({k,v,sign,b})=><div className="fx-row" style={b?{borderTop:'1px solid var(--line)',marginTop:4,paddingTop:8,fontWeight:600}:{}}><span className={b?'':'mut'}>{k}</span><span dir="ltr" className="fx-num">{sign}{mny(v)}</span></div>;
+const Overview=()=>{const cut=AL.filter(a=>!a.read).slice(0,5);return <>
+{empty&&<div className="card text-center mb-4"><p className="serif text-xl mb-1">עדיין אין תנועות</p><p className="text-sm mut">התחילי בהזנת יתרת פתיחה למחזור, ואז הוסיפי הכנסות והוצאות. הכנסות והוצאות קבועות מגדירים פעם אחת והן נוצרות אוטומטית בכל מחזור.</p></div>}
+<div className="grid md:grid-cols-2 gap-3 mb-3">
+<div className="card fx-stat" style={{borderTopColor:'#D29A94'}}><div className="fx-k">יתרה צפויה לסוף המחזור</div><div className="fx-v fx-big"><Mn v={S.projected} c={S.projected<0?'fx-late':''}/></div>
+<div className="mt-2"><BalRow k="יתרה בפועל" v={S.actual}/><BalRow k="+ הכנסות שטרם התקבלו" v={S.openIn}/><BalRow k="− הוצאות שטרם שולמו" v={S.openOut}/></div>
+<div className="text-xs mut mt-2" style={{lineHeight:1.5}}>{S.carry.inc.count+S.carry.exp.count>0&&key===cur?'כולל פתוחים ממחזורים קודמים, שנספרים פעם אחת בלבד. ':''}הכנסות שטרם התקבלו אינן נספרות ביתרה בפועל.</div></div>
+<div className="card fx-stat" style={{borderTopColor:'#3A3230'}}><div className="fx-k">יתרה בפועל {S.past?'בסוף המחזור':'כרגע'}</div><div className="fx-v fx-big"><Mn v={S.actual} c={S.actual<0?'fx-late':''}/></div>
+<div className="mt-2"><div className="fx-row"><span className="mut">יתרת פתיחה {S.openingManual?'':'(מחושבת)'}</span><span className="flex items-center gap-1"><Mn v={S.opening}/><button className="ico" aria-label="עריכת יתרת פתיחה" onClick={()=>setOpening(true)}><I n="pen" s={14}/></button></span></div>
+<BalRow k="+ התקבל בפועל במחזור" v={S.cashIn}/><BalRow k="− שולם בפועל במחזור" v={S.cashOut}/></div>
+{!S.openingManual&&<button className="tag mt-2" style={{cursor:'pointer'}} onClick={()=>setOpening(true)}>הזנת יתרת פתיחה למחזור</button>}</div></div>
+<h3 className="text-sm font-medium mut mt-5 mb-2">הכנסות במחזור</h3>
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><Stat k="אמורות להיכנס במחזור" v={S.inc.all.total} accent="#4C7A47"/><Stat k="התקבלו בפועל" v={S.inc.all.received} c="fx-in"/><Stat k="ממתינות" v={S.inc.all.pending}/><Stat k="באיחור" v={S.inc.all.late} c={S.inc.all.late?'fx-late':''}/></div>
+<h3 className="text-sm font-medium mut mt-5 mb-2">הוצאות במחזור</h3>
+<div className="grid grid-cols-2 lg:grid-cols-4 gap-3"><Stat k="הוצאות צפויות במחזור" v={S.exp.all.total} accent="#8F5650"/><Stat k="שולמו בפועל" v={S.exp.all.received} c="fx-out"/><Stat k="ממתינות לתשלום" v={S.exp.all.pending}/><Stat k="באיחור" v={S.exp.all.late} c={S.exp.all.late?'fx-late':''}/></div>
+{key===cur&&S.carry.inc.count+S.carry.exp.count>0&&<div className="cream mt-3 text-sm" style={{borderColor:'rgba(181,72,63,.3)'}}><span className="fx-late font-medium">פתוחים ממחזורים קודמים: </span>{S.carry.inc.count>0&&<>{S.carry.inc.count} הכנסות (<Mn v={S.carry.inc.amount}/>) </>}{S.carry.exp.count>0&&<>· {S.carry.exp.count} הוצאות (<Mn v={S.carry.exp.amount}/>)</>}<span className="mut"> · מופיעים בהכנסות/בהוצאות עם תאריך התשלום המקורי</span></div>}
+<div className="grid md:grid-cols-3 gap-3 mt-5">
+<div className="card"><div className="text-sm font-medium mb-2">הכנסות לפי תחום</div><BalRow k={FAREA.inc.social} v={S.inc.social.total}/><BalRow k={FAREA.inc.music} v={S.inc.music.total}/><BalRow k="סה״כ הכנסות" v={S.inc.all.total} b/></div>
+<div className="card"><div className="text-sm font-medium mb-2">הוצאות לפי סוג</div><BalRow k={FAREA.exp.biz} v={S.exp.biz.total}/><BalRow k={FAREA.exp.personal} v={S.exp.personal.total}/><BalRow k="סה״כ הוצאות" v={S.exp.all.total} b/></div>
+<div className="card"><div className="text-sm font-medium mb-2">סיכום כולל של המחזור</div><BalRow k="הכנסות צפויות" v={S.inc.all.total}/><BalRow k="הוצאות צפויות" v={S.exp.all.total} sign="−"/><BalRow k="נטו צפוי" v={S.inc.all.total-S.exp.all.total} b/><div className="text-xs mut mt-2">בפועל: התקבל {mny(S.inc.all.received)} · שולם {mny(S.exp.all.received)}</div></div></div>
+<div className="card mt-5"><div className="flex justify-between items-center mb-2"><h3 className="serif text-lg flex items-center gap-2"><I n="bell" s={17}/> דורש תשומת לב</h3>{unread>0&&<button className="tag" style={{cursor:'pointer'}} onClick={()=>setView('alerts')}>לכל ההתראות ({unread})</button>}</div>
+{cut.length?cut.map(a=><AlertRow key={a.id} a={a}/>):<p className="text-sm mut">אין פעולות פתוחות שדורשות טיפול.</p>}</div></>};
+
+const lvl={late:'#B5483F',now:'#B5483F',warn:'#C98B3A',soon:'#C98B3A',info:'#D29A94',ok:'#5F8C5A'};
+const goAlert=a=>{if(a.txId&&fin.tx.some(t=>t.id===a.txId))setDetail(a.txId);else if(a.cycle){if(a.id.startsWith('sum:'))setCycD(a.cycle);else{setSel(null);setView(a.id.startsWith('carry:')?'inc':'over')}}};
+const AlertRow=({a})=><div className="cream mb-2 fx-alert" style={{borderInlineStartColor:lvl[a.level],opacity:a.read?.65:1}}>
+<div className="flex justify-between items-start gap-2"><div className="min-w-0"><div className="text-sm font-medium">{a.title}</div><div className="text-xs mut mt-0.5">{fdt(a.date)} · {a.desc}</div></div>{a.amount!=null&&<div className="text-sm font-medium whitespace-nowrap"><Mn v={a.amount}/></div>}</div>
+<div className="flex gap-2 mt-2"><button className="tag" style={{cursor:'pointer'}} onClick={()=>goAlert(a)}>{a.txId?'מעבר לתנועה':'פתיחה'}</button><button className="tag" style={{cursor:'pointer',background:'rgba(58,50,48,.06)',color:'var(--mut)'}} onClick={()=>markRead([a.id],!a.read)}>{a.read?'סימון כלא נקראה':'סימון כנקראה'}</button></div></div>;
+const Alerts=()=>{const list=AL.filter(a=>(showRead||!a.read)&&(!ag||a.group===ag));return <div>
+<div className="card mb-4 flex flex-wrap gap-3 items-center"><label className="text-sm flex items-center gap-2">התראה על תשלום צפוי <input type="number" min="0" max="60" className="inp" style={{width:70}} value={fin.settings.lead} onChange={e=>{const n=Math.max(0,Math.min(60,parseInt(e.target.value)||0));setFin(d=>({...d,settings:{...d.settings,lead:n}}))}}/> ימים מראש</label>
+<span className="flex-1"/><label className="text-sm flex items-center gap-2"><input type="checkbox" checked={showRead} onChange={e=>setShowRead(e.target.checked)} style={{accentColor:'#D29A94'}}/> הצגת התראות שנקראו</label>
+{unread>0&&<button className="btn ghost" style={{padding:'5px 12px',fontSize:13}} onClick={()=>markRead(AL.filter(a=>!a.read).map(a=>a.id))}><I n="check" s={14}/> סימון הכול כנקרא</button>}</div>
+<div className="flex gap-1 mb-3 flex-wrap">{[['','הכול'],['inc','הכנסות'],['exp','הוצאות'],['cyc','מחזור']].map(([k,l])=><button key={k} className={'tab '+(ag===k?'on':'')} onClick={()=>setAg(k)}>{l} <span className="cnt">{AL.filter(a=>!a.read&&(!k||a.group===k)).length}</span></button>)}</div>
+{list.length?list.map(a=><AlertRow key={a.id} a={a}/>):<div className="card text-sm mut text-center">אין התראות{showRead?'':' שלא נקראו'}.</div>}
+<p className="text-xs mut mt-3">ההתראות מוצגות בתוך המערכת בלבד ומתעדכנות אוטומטית לפי התאריך (שעון ישראל).</p></div>};
+
+const History=()=>{const ks=FN.cycles(fin,today);const H=ks.map(k=>{const s=FN.summarize(fin,k,today);const open=fin.tx.filter(t=>!t.cancelled&&FN.cycleKey(t.due)===k&&FN.remainingOf(t)>0);return{s,openN:open.length,openA:open.reduce((a,t)=>a+FN.remainingOf(t),0)}});
+return <div><div className="card scroll hidden md:block" style={{padding:0}}><table className="w-full text-sm fx-tbl"><thead><tr style={{background:'#FBF8F7'}}><th>מחזור</th><th>הכנסות צפויות</th><th>התקבלו</th><th>הוצאות צפויות</th><th>שולמו</th><th>יתרת פתיחה</th><th>יתרה צפויה</th><th>יתרה בפועל</th><th>נותרו פתוחים</th><th/></tr></thead>
+<tbody>{H.map(({s,openN,openA})=><tr key={s.key} onClick={()=>setCycD(s.key)}><td className="whitespace-nowrap font-medium"><span dir="ltr" style={{unicodeBidi:'isolate'}}>{FN.fmtRange(s.key)}</span>{s.key===cur&&<span className="tag ok" style={{marginInlineStart:6}}>נוכחי</span>}</td>
+<td><Mn v={s.inc.all.total}/></td><td><Mn v={s.inc.all.received} c="fx-in"/></td><td><Mn v={s.exp.all.total}/></td><td><Mn v={s.exp.all.received} c="fx-out"/></td><td><Mn v={s.opening}/>{!s.openingManual&&<span className="block text-xs mut">מחושבת</span>}</td><td><Mn v={s.projected}/></td><td className="font-medium"><Mn v={s.actual}/></td>
+<td>{openN?<span className="fx-late">{openN} · {mny(openA)}</span>:<span className="mut">—</span>}</td><td><button className="tag" style={{cursor:'pointer'}}>צפייה</button></td></tr>)}</tbody></table></div>
+<div className="md:hidden space-y-2">{H.map(({s,openN,openA})=><div key={s.key} className="card" style={{padding:14,cursor:'pointer'}} onClick={()=>setCycD(s.key)}><div className="flex justify-between items-center mb-2"><span className="font-medium" dir="ltr">{FN.fmtRange(s.key)}</span>{s.key===cur&&<span className="tag ok">נוכחי</span>}</div>
+<BalRow k="הכנסות צפויות / התקבלו" v={s.inc.all.received} sign={mny(s.inc.all.total)+' / '}/><BalRow k="הוצאות צפויות / שולמו" v={s.exp.all.received} sign={mny(s.exp.all.total)+' / '}/><BalRow k="יתרת פתיחה" v={s.opening}/><BalRow k="יתרה צפויה" v={s.projected}/><BalRow k="יתרה בפועל" v={s.actual} b/>{openN>0&&<div className="text-xs fx-late mt-1">נותרו פתוחים: {openN} · {mny(openA)}</div>}</div>)}</div>
+<p className="text-xs mut mt-3" style={{lineHeight:1.6}}>הנתונים של מחזורים שהסתיימו מחושבים נכון לסוף המחזור: תשלום שמתקבל מאוחר יותר נרשם במחזור שבו התקבל בפועל, ולכן היסטוריה לא משתנה במעבר מחזור. "נותרו פתוחים" מציג את מה שעדיין פתוח כעת מתוך תנועות המחזור.</p></div>};
+
+const CycleDetail=({k})=>{const s=FN.summarize(fin,k,today),T=fin.tx.filter(t=>FN.cycleKey(t.due)===k).sort((a,b)=>a.due.localeCompare(b.due));return <Modal title={'מחזור '+FN.fmtRange(k)} onClose={()=>setCycD(null)}>
+<div className="cream mb-3"><BalRow k="יתרת פתיחה" v={s.opening}/><BalRow k="הכנסות צפויות" v={s.inc.all.total}/><BalRow k="הכנסות שהתקבלו" v={s.inc.all.received}/><BalRow k="הוצאות צפויות" v={s.exp.all.total}/><BalRow k="הוצאות ששולמו" v={s.exp.all.received}/><BalRow k="יתרה צפויה" v={s.projected}/><BalRow k="יתרה בפועל" v={s.actual} b/></div>
+<button className="btn w-full justify-center mb-4" onClick={()=>{setSel(k===cur?null:k);setView('over');setCycD(null)}}>מעבר לתצוגת המחזור הזה</button>
+<div className="text-sm font-medium mb-2">כל התנועות במחזור ({T.length})</div>{!T.length&&<p className="text-sm mut">אין תנועות במחזור הזה.</p>}
+{T.map(t=><div key={t.id} className="flex justify-between items-center gap-2 py-2 text-sm" style={{borderTop:'1px solid rgba(58,50,48,.08)',cursor:'pointer'}} onClick={()=>{setCycD(null);setDetail(t.id)}}>
+<div className="min-w-0"><div><span className={'text-xs '+(t.kind==='inc'?'fx-in':'fx-out')}>{t.kind==='inc'?'הכנסה':'הוצאה'}</span> · <span className="font-medium">{cname(t)}</span></div><div className="text-xs mut">{fdt(t.due)} · {FAREA[t.kind][t.area]}</div></div>
+<div className="flex flex-col items-end gap-1"><Mn v={t.amount}/><StTag t={t} today={today}/></div></div>)}</Modal>};
+
+return <div>
+<div className="flex flex-wrap gap-2 justify-between items-center mb-4"><div className="flex gap-1 scroll fx-tabs" role="tablist">{tabs.map(([k,l])=><button key={k} role="tab" aria-selected={view===k} className={'tab '+(view===k?'on':'')} onClick={()=>setView(k)}>{l}</button>)}</div>
+<div className="flex gap-2"><button className="btn fx-add-in" onClick={()=>setForm({mode:'tx',kind:'inc'})}><I n="plus"/> הכנסה</button><button className="btn ghost fx-add-out" onClick={()=>setForm({mode:'tx',kind:'exp'})}><I n="plus"/> הוצאה</button></div></div>
+{view!=='hist'&&view!=='alerts'&&CycleBar()}
+{view==='over'&&Overview()}{view==='inc'&&KindView({kind:'inc'})}{view==='exp'&&KindView({kind:'exp'})}{view==='hist'&&History()}{view==='alerts'&&Alerts()}
+{form&&<EntryForm mode={form.mode} kind={form.kind} init={form.init} clients={clients} fin={fin} today={today} onSave={onSave} onClose={()=>setForm(null)}/>}
+{dt&&!form&&<TxDetail key={dt.id+(dt.payments||[]).length} t={dt} fin={fin} today={today} clients={clients} onClose={()=>setDetail(null)} onEdit={t=>setForm({mode:'tx',kind:t.kind,init:t})} onDel={onDel} onPay={onPay} onDelPay={p=>onDelPay(dt)(p)} onCancel={onCancel} onOpenRec={r=>{setDetail(null);recAct.onEdit(r)}}/>}
+{opening&&<OpeningForm S={S} onSave={v=>{setFin(d=>{const open={...d.open};if(v==null)delete open[key];else open[key]=v;return{...d,open}});setOpening(false)}} onClose={()=>setOpening(false)}/>}
+{cycD&&CycleDetail({k:cycD})}
+{confirm&&<Confirm {...confirm} onClose={()=>setConfirm(null)}/>}
+{csv&&<CsvModal title="ייצוא תנועות" text={csv} onClose={()=>setCsv(null)}/>}</div>}
+
 function App(){
 const [tab,setTab]=useState('dash'),[q,setQ]=useState(''),[f,setF]=useState(''),[nw,setNw]=useState(null),[menu,setMenu]=useState(false);
 const [leads,setLeads]=useState(()=>load('lt2_leads',()=>[]));
 const [clients,setClients]=useState(()=>migrate(load('lt2_clients',()=>[])));
 const [rev,setRev]=useState(()=>load('lt2_rev',()=>[]));
+const finToday=useTodayIL();
+const [fin,setFin]=useState(loadFin),[finReq,setFinReq]=useState(null);
 useEffect(()=>{try{localStorage.setItem('lt2_leads',JSON.stringify(leads))}catch(e){}},[leads]);
 useEffect(()=>{try{localStorage.setItem('lt2_clients',JSON.stringify(clients))}catch(e){}},[clients]);
 useEffect(()=>{try{localStorage.setItem('lt2_rev',JSON.stringify(rev))}catch(e){}},[rev]);
+useEffect(()=>{try{localStorage.setItem('lt2_fin',JSON.stringify(fin))}catch(e){}},[fin]);
+useEffect(()=>{const n=FN.sync(fin,finToday);if(n!==fin)setFin(n)},[fin,finToday]);
+useEffect(()=>{const h=e=>{if(e.key==='lt2_fin'&&e.newValue){try{setFin(FN.normalize(JSON.parse(e.newValue)))}catch(x){}}};window.addEventListener('storage',h);return()=>window.removeEventListener('storage',h)},[]);
+const finUnread=useMemo(()=>FN.alerts(fin,finToday).filter(a=>!a.read).length,[fin,finToday]);
 const go=k=>{setTab(k);setQ('');setF('')};
 const toClient=l=>{setClients(c=>[...c,{id:nid(),name:l.name,contact:l.contact||'',pkg:prodLabel(l),renew:'',projects:[{id:nid(),name:prodLabel(l)||'פרויקט חדש',status:ACT[0],amount:+l.value||0,paid:false,due:'',done:false,doneDate:'',tasks:[]}]}]);setLeads(ls=>ls.map(x=>x.id===l.id?{...x,status:LS[4],converted:true,follow:''}:x));go('clients')};
 const openL=leads.filter(l=>l.status!==LS[4]&&l.status!==LS[5]).length;
-const T=[['dash','לוח בקרה','grid',null],['leads','לידים','funnel',openL],['clients','לקוחות ופרויקטים','users',clients.length]];
+const T=[['dash','לוח בקרה','grid',null],['leads','לידים','funnel',openL],['clients','לקוחות ופרויקטים','users',clients.length],['fin','הכנסות והוצאות','wallet',finUnread||null]];
 const h=new Date().getHours(),greet=h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';
 const date=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
 const fopts=tab==='leads'?LS:tab==='clients'?[...new Set([...ACT,...clients.flatMap(c=>c.projects.filter(p=>!p.done).map(p=>p.status))])]:[];
@@ -316,7 +752,7 @@ return <div className="md:flex min-h-screen w-full" style={{maxWidth:'100vw',ove
 <aside className="side md:w-64 md:shrink-0 md:sticky md:top-0 md:h-screen flex flex-wrap md:flex-nowrap md:flex-col items-center md:items-stretch gap-3 md:gap-7 px-4 py-3 md:px-5 md:py-7">
 <div className="shrink-0"><div className="logo">LT STUDIO</div><div className="sub hidden md:block">Content • Creative • Strategy</div></div>
 <div className="relative shrink-0">{menu&&<div className="fixed inset-0 z-30" onClick={()=>setMenu(false)}/>}<button className="btn w-full justify-center" onClick={()=>setMenu(!menu)}><I n="plus"/> חדש</button>
-{menu&&<div className="menu"><button onClick={()=>add('lead')}><I n="funnel"/> ליד חדש</button><button onClick={()=>add('client')}><I n="users"/> לקוחה חדשה</button><button disabled={!clients.length} onClick={()=>add('pick')}><I n="grid"/> פרויקט חדש</button></div>}</div>
+{menu&&<div className="menu"><button onClick={()=>add('lead')}><I n="funnel"/> ליד חדש</button><button onClick={()=>add('client')}><I n="users"/> לקוחה חדשה</button><button disabled={!clients.length} onClick={()=>add('pick')}><I n="grid"/> פרויקט חדש</button><button onClick={()=>{setMenu(false);go('fin');setFinReq({kind:'inc'})}}><I n="wallet"/> הכנסה חדשה</button><button onClick={()=>{setMenu(false);go('fin');setFinReq({kind:'exp'})}}><I n="wallet"/> הוצאה חדשה</button></div>}</div>
 <nav className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible" aria-label="ניווט ראשי">{T.map(([k,l,i,n])=><button key={k} className={'nav '+(tab===k?'on':'')} onClick={()=>go(k)}><I n={i}/><span className="flex-1 text-right">{l}</span>{n!=null&&<span className="cnt">{n}</span>}</button>)}</nav>
 <div className="hidden md:block mt-auto text-xs mut">הנתונים נשמרים בדפדפן שלך</div></aside>
 <div className="flex-1 min-w-0 w-full"><div className="top"><div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-3">
@@ -324,7 +760,7 @@ return <div className="md:flex min-h-screen w-full" style={{maxWidth:'100vw',ove
 <div className="flex flex-wrap gap-2 items-center"><div className="relative"><span className="absolute top-2.5 right-3 mut"><I n="search" s={15}/></span><input className="inp" style={{paddingRight:34,width:220,maxWidth:'100%'}} placeholder="חיפוש מהיר" value={q} onChange={onSearch}/></div>
 {fopts.length>0&&<select className="inp" style={{width:'auto'}} value={f} onChange={e=>setF(e.target.value)}><option value="">סינון: הכול</option>{fopts.map(x=><option key={x}>{x}</option>)}</select>}</div></div></div>
 <main className="px-4 md:px-8 pb-12 pt-6 max-w-6xl mx-auto w-full min-w-0"><h1 className="serif text-2xl mb-5">{T.find(t=>t[0]===tab)[1]}</h1>
-{tab==='dash'?<Dashboard leads={leads} clients={clients} rev={rev} setRev={setRev}/>:tab==='leads'?<Leads leads={leads} setLeads={setLeads} toClient={toClient} q={q} f={f}/>:<Clients clients={clients} setClients={setClients} q={q} f={f}/>}</main></div>
+{tab==='dash'?<Dashboard leads={leads} clients={clients} rev={rev} setRev={setRev}/>:tab==='leads'?<Leads leads={leads} setLeads={setLeads} toClient={toClient} q={q} f={f}/>:tab==='fin'?<Finance fin={fin} setFin={setFin} clients={clients} setClients={setClients} q={q} today={finToday} req={finReq} clearReq={()=>setFinReq(null)}/>:<Clients clients={clients} setClients={setClients} q={q} f={f}/>}</main></div>
 {nw==='lead'&&<LeadForm onSave={v=>{setLeads([...leads,{...v,id:nid()}]);setNw(null);go('leads')}} onClose={()=>setNw(null)}/>}
 {nw==='client'&&<ClientForm onSave={v=>{setClients([...clients,{...v,id:nid(),projects:[]}]);setNw(null);go('clients')}} onClose={()=>setNw(null)}/>}
 {nw==='pick'&&<PickClient clients={clients} onPick={cid=>setNw({p:cid})} onClose={()=>setNw(null)}/>}
