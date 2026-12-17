@@ -114,5 +114,13 @@ t('income outlook: owed now vs each upcoming 10th, no double counting',()=>{
  const d2=F.sync(d,'2027-01-10',NOW),o2=F.incomeOutlook(d2,'2027-01-10',3);
  assert.equal(o2.points[0].date,'2027-01-10');assert.equal(o2.points[0].amount,300000);assert.equal(o2.points[0].projected,0);
  assert.equal(o2.late.amount,550000+70000);});
+t('future periods include fixed items as forecast, counted once',()=>{
+ let d=F.sync(F.normalize({rec:[rec({id:'X',kind:'exp',area:'biz',amount:25000,day:10,start:'2026-12-10',genFrom:'2026-12-10'}),rec({id:'Y',kind:'exp',area:'personal',amount:220900,day:10,start:'2026-12-10',end:'2027-02-10',genFrom:'2026-12-10'})]}),'2026-12-18',NOW);
+ assert.equal(d.tx.length,2);
+ const v=F.virtualTx(d,'2026-12-18','2027-03-09');assert.deepEqual(v.map(x=>x.recId+x.due).sort(),['X2027-01-10','X2027-02-10','Y2027-01-10','Y2027-02-10']);
+ assert.equal(F.summarize(d,'2027-01','2026-12-18').exp.all.total,245900);assert.equal(F.summarize(d,'2027-02','2026-12-18').exp.all.total,245900);
+ assert.equal(F.summarize(d,'2027-03','2026-12-18').exp.all.total,25000); // Max ended
+ assert.equal(F.summarize(d,'2026-12','2026-12-18').exp.all.total,245900); // current period: real records only
+ const d2=F.sync(d,'2027-01-10',NOW);assert.equal(F.virtualTx(d2,'2027-01-10','2027-02-09').length,0);assert.equal(F.summarize(d2,'2027-01','2027-01-10').exp.all.total,245900);});
 t('normalize tolerates bad data',()=>{assert.deepEqual(F.normalize(null).tx,[]);assert.equal(F.normalize({tx:[{id:1}],settings:{lead:5}}).tx.length,0);});
 console.log(n+' tests passed');
