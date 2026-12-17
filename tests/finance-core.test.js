@@ -8,7 +8,7 @@ t('cycle boundaries 9→10',()=>{
  assert.equal(F.cycleKey('2026-02-09'),'2026-01');assert.equal(F.cycleKey('2026-02-10'),'2026-02');
  assert.equal(F.cycleKey('2026-01-05'),'2025-12');assert.deepEqual(F.cycleRange('2025-12'),{key:'2025-12',start:'2025-12-10',end:'2026-01-09'});
  assert.equal(F.shiftCycle('2026-12',1),'2027-01');assert.equal(F.shiftCycle('2026-01',-1),'2025-12');
- assert.equal(F.fmtRange('2026-01'),'10.01–09.02.2026');});
+ assert.equal(F.fmtRange('2026-01'),'10.01.2026');assert.equal(F.fmtNext('2026-12'),'10.01.2027');});
 t('Jerusalem timezone date',()=>{
  assert.equal(F.todayIL(new Date('2026-02-09T21:30:00Z')),'2026-02-09'); // 23:30 IL (winter UTC+2)
  assert.equal(F.todayIL(new Date('2026-02-09T22:30:00Z')),'2026-02-10'); // 00:30 IL -> new cycle
@@ -97,5 +97,22 @@ t('alerts: upcoming / due / late / received / cycle / carry, read state',()=>{
  const a=F.alerts(d,'2026-02-11');const ids=a.map(x=>x.id);
  ['up:u','due:n','late:l','rcv:pp','gen:g','cyc:2026-02','sum:2026-01','carry:2026-02'].forEach(i=>assert(ids.includes(i),i));
  assert(!ids.includes('up:far'));assert.equal(a.find(x=>x.id==='late:l').read,true);assert.equal(a[a.length-1].id,'late:l');});
+t('income outlook: owed now vs each upcoming 10th, no double counting',()=>{
+ const d=F.sync(F.normalize({rec:[rec({id:'R',amount:300000,day:10,start:'2026-12-10',genFrom:'2026-12-10'})],tx:[
+  tx({id:'late1',amount:100000,due:'2026-12-01'}),tx({id:'part',amount:200000,due:'2026-12-05',payments:[{id:'q',date:'2026-12-05',amount:50000}]}),
+  tx({id:'mid',amount:70000,due:'2026-12-20'}),tx({id:'jan25',amount:40000,due:'2027-01-25'}),tx({id:'far',amount:10000,due:'2027-06-01'}),
+  tx({id:'paid',amount:999,due:'2026-12-18',payments:[{id:'z',date:'2026-12-17',amount:999}]}),tx({id:'cx',amount:5,due:'2026-12-18',cancelled:true}),
+  tx({id:'e',kind:'exp',area:'biz',amount:777,due:'2026-12-20'})]}),'2026-12-17',NOW);
+ const o=F.incomeOutlook(d,'2026-12-17',3);
+ // owed now: late1 100,000 + remaining of partial 150,000 + Dec retainer (10.12, unpaid) 300,000
+ assert.equal(o.late.amount,550000);assert.equal(o.late.items.length,3);
+ assert.deepEqual(o.points.map(p=>p.date),['2027-01-10','2027-02-10','2027-03-10']);
+ assert.equal(o.points[0].amount,70000+300000);assert.equal(o.points[0].projected,300000); // 20.12 one-off + Jan retainer (projected)
+ assert.equal(o.points[1].amount,40000+300000);assert.equal(o.points[2].amount,300000);
+ assert.equal(o.later.amount,10000);
+ // after the January retainer is generated it is counted once (real, not projected)
+ const d2=F.sync(d,'2027-01-10',NOW),o2=F.incomeOutlook(d2,'2027-01-10',3);
+ assert.equal(o2.points[0].date,'2027-01-10');assert.equal(o2.points[0].amount,300000);assert.equal(o2.points[0].projected,0);
+ assert.equal(o2.late.amount,550000+70000);});
 t('normalize tolerates bad data',()=>{assert.deepEqual(F.normalize(null).tx,[]);assert.equal(F.normalize({tx:[{id:1}],settings:{lead:5}}).tx.length,0);});
 console.log(n+' tests passed');
