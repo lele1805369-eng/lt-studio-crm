@@ -160,10 +160,16 @@ function openingChain(data,today,upto){var k=firstCycle(data,today),res={},prev=
   var op=has?+data.open[k]:(prev?prev.actual:0),act=op+cash(data,'inc',r.start,r.end)-cash(data,'exp',r.start,r.end);
   res[k]={opening:op,manual:has,actual:act};prev=res[k];k=shiftCycle(k,1)}return res}
 function emptyAgg(){return{count:0,total:0,received:0,pending:0,late:0,remaining:0}}
+/* מופעים עתידיים של תבניות חוזרות שעוד לא נוצרו (נוצרים בנקודת האיפוס) – לתחזית בלבד, בלי כפילות עם מה שכבר נוצר */
+function virtualTx(data,today,until){var horizon=cycleRange(cycleKey(today)).end,keys={},out=[];if(until<=horizon)return out;
+ data.tx.forEach(function(t){if(t.recKey)keys[t.recKey]=1});
+ data.rec.forEach(function(r){if(!r.active)return;var from=max(addDays(horizon,1),max(r.genUntil?addDays(r.genUntil,1):r.start,r.genFrom||r.start));
+  occurrences(r,from,until).forEach(function(d){var k=r.id+'|'+d;if(!keys[k])out.push({id:'v:'+k,kind:r.kind,area:r.area,name:r.name,clientId:r.clientId||null,contact:r.contact||'',category:r.category||'',use:r.use||'',method:r.method||'',amount:r.amount,due:d,payments:[],cancelled:false,notes:'',recId:r.id,recKey:k,virtual:true})})});
+ return out}
 function summarize(data,key,today){var r=cycleRange(key),past=r.end<today,asOf=past?r.end:today,chain=openingChain(data,today,key)[key];
  var A={inc:{all:emptyAgg(),social:emptyAgg(),music:emptyAgg()},exp:{all:emptyAgg(),biz:emptyAgg(),personal:emptyAgg()}};
  var carry={inc:{count:0,amount:0},exp:{count:0,amount:0}},openIn=0,openOut=0,openCount=0;
- data.tx.forEach(function(t){if(t.cancelled||t.due>r.end)return;var rem=remainingOf(t,asOf);
+ data.tx.concat(virtualTx(data,today,r.end)).forEach(function(t){if(t.cancelled||t.due>r.end)return;var rem=remainingOf(t,asOf);
   if(t.due>=r.start){var paid=Math.min(t.amount,paidOf(t,r.end));[A[t.kind].all,A[t.kind][t.area]].forEach(function(a){if(!a)return;a.count++;a.total+=t.amount;a.received+=paid;a.remaining+=rem;if(t.due<asOf)a.late+=rem;else a.pending+=rem});if(rem>0)openCount++}
   else if(rem>0){carry[t.kind].count++;carry[t.kind].amount+=rem}
   if(t.kind==='inc')openIn+=rem;else openOut+=rem});
@@ -200,15 +206,13 @@ function incomeOutlook(data,today,n){n=n||3;var cur=cycleKey(today),first=cycleR
   later.amount+=it.amount;later.count++};
  var keys={};data.tx.forEach(function(t){if(t.recKey)keys[t.recKey]=1});
  data.tx.forEach(function(t){if(t.kind!=='inc'||t.cancelled)return;var rem=remainingOf(t);if(rem>0)put({id:t.id,txId:t.id,name:t.name,clientId:t.clientId,amount:rem,due:t.due,partial:paidOf(t)>0,rec:!!t.recId})});
- var horizon=cycleRange(cur).end,last=pts[pts.length-1];
- data.rec.forEach(function(r){if(r.kind!=='inc'||!r.active)return;var from=max(addDays(horizon,1),max(r.genUntil?addDays(r.genUntil,1):r.start,r.genFrom||r.start));
-  occurrences(r,from,last).forEach(function(d){if(!keys[r.id+'|'+d])put({id:r.id+'|'+d,name:r.name,clientId:r.clientId,amount:r.amount,due:d,virtual:true,rec:true})})});
+ virtualTx(data,today,pts[pts.length-1]).forEach(function(v){if(v.kind==='inc')put({id:v.id,name:v.name,clientId:v.clientId,amount:v.amount,due:v.due,virtual:true,rec:true})});
  return{late:late,points:points,later:later}}
 function money(ag){var n=(ag||0)/100;return '₪'+n.toLocaleString('he-IL',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
 function fmtDate(s){if(!s)return'—';var p=parse(s);return pad(p.d)+'.'+pad(p.m)+'.'+p.y}
 function fmtRange(key){return fmtDate(cycleRange(key).start)}/* תווית התקופה = תאריך נקודת האיפוס שפתחה אותה */
 function fmtNext(key){return fmtDate(cycleRange(shiftCycle(key,1)).start)}/* נקודת האיפוס הבאה */
-g.LTFin={TZ:TZ,incomeOutlook:incomeOutlook,todayIL:todayIL,addDays:addDays,daysBetween:daysBetween,cycleKey:cycleKey,cycleRange:cycleRange,shiftCycle:shiftCycle,uid:uid,toAg:toAg,
+g.LTFin={TZ:TZ,virtualTx:virtualTx,incomeOutlook:incomeOutlook,todayIL:todayIL,addDays:addDays,daysBetween:daysBetween,cycleKey:cycleKey,cycleRange:cycleRange,shiftCycle:shiftCycle,uid:uid,toAg:toAg,
  paidOf:paidOf,remainingOf:remainingOf,lastPayDate:lastPayDate,statusOf:statusOf,occurrences:occurrences,emptyData:emptyData,normalize:normalize,sync:sync,
  updateRec:updateRec,nextOccurrence:nextOccurrence,summarize:summarize,cycles:cycles,alerts:alerts,money:money,fmtDate:fmtDate,fmtRange:fmtRange,fmtNext:fmtNext,firstCycle:firstCycle};
 })(typeof window!=='undefined'?window:globalThis);
@@ -528,7 +532,7 @@ return <Modal title={title} onClose={onClose}>
 <button className="btn w-full justify-center" disabled={errs.length>0} onClick={save}>{rec?'שמירת תבנית חוזרת':kind==='inc'?'שמירת הכנסה':'שמירת הוצאה'}</button></Modal>}
 
 /* פרטי תנועה מלאים */
-function TxDetail({t,fin,today,clients,onEdit,onDel,onPay,onDelPay,onCancel,onOpenRec,onClose}){
+function TxDetail({t,fin,today,clients,onEdit,onDel,onPay,onDelPay,onCancel,onOpenRec,onMakeRec,onClose}){
 const [amt,setAmt]=useState(()=>agToStr(FN.remainingOf(t))),[date,setDate]=useState(today),[note,setNote]=useState('');
 const rem=FN.remainingOf(t),paid=FN.paidOf(t),r=t.recId&&fin.rec.find(x=>x.id===t.recId),c=t.clientId!=null&&clients.find(x=>String(x.id)===String(t.clientId));
 const a=FN.toAg(amt),late=!t.cancelled&&rem>0&&t.due<today;
@@ -559,6 +563,7 @@ return <Modal title={t.kind==='inc'?'פרטי הכנסה':'פרטי הוצאה'}
 <div className="flex flex-wrap gap-2"><button className="btn" style={{padding:'5px 12px',fontSize:13}} onClick={()=>onPay(t,rem,today,'')}><I n="check" s={14}/> {PAYW[t.kind]} במלואו היום</button>
 <button className="btn ghost" style={{padding:'5px 12px',fontSize:13}} disabled={!(a>0)||a>rem||!date||date>today} onClick={()=>{onPay(t,a,date,note);setNote('')}}><I n="plus" s={14}/> רישום תשלום{a>0&&a<rem?' חלקי':''}</button></div>
 {a>rem&&<div className="text-xs mt-1" style={{color:'#A03E35'}}>הסכום גבוה מהיתרה לתשלום ({mny(rem)})</div>}</div>}</div>
+{!t.recId&&!t.cancelled&&<button className="btn w-full justify-center mb-3" onClick={()=>onMakeRec(t)}><I n="repeat" s={14}/> הפיכה ל{t.kind==='inc'?'הכנסה קבועה':'הוצאה קבועה'}: תחזור בכל {+t.due.slice(8,10)} לחודש</button>}
 <div className="flex flex-wrap gap-2"><button className="btn ghost" onClick={()=>onEdit(t)}><I n="pen" s={14}/> עריכה</button>
 <button className="btn ghost" onClick={()=>onCancel(t)}>{t.cancelled?'שחזור (ביטול הביטול)':'סימון כ'+FST[t.kind].cancelled}</button>
 <button className="btn ghost" style={{color:'#A03E35'}} onClick={()=>onDel(t)}><I n="trash" s={14}/> מחיקה</button></div></Modal>}
@@ -575,8 +580,8 @@ const SH=({k,children})=><button className="fx-sort" onClick={()=>setSort(s=>({k
 if(!rows.length)return <p className="text-sm mut py-3">אין תנועות להצגה.</p>;
 const open=t=>!t.cancelled&&FN.remainingOf(t)>0;
 const tot=rows.filter(t=>!t.cancelled),sum=f=>tot.reduce((a,t)=>a+f(t),0);
-const Acts=({t})=><span className="whitespace-nowrap" onClick={e=>e.stopPropagation()}>{open(t)&&<button className="ico" title={'סימון כ'+FST[kind].paid} aria-label={'סימון כ'+FST[kind].paid} onClick={()=>onPay(t,FN.remainingOf(t),today,'')}><I n="check"/></button>}<button className="ico" aria-label="עריכה" onClick={()=>onEdit(t)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>onDel(t)}><I n="trash"/></button></span>;
-const Name=({t})=><><span className="font-medium">{cname(t)}</span>{t.recId&&<> <RecTag/></>}{t.use&&<> <UseTag u={t.use}/></>}{carry(t)&&<> <span className="tag" style={FSTC.late}>התחייבות קודמת</span></>}</>;
+const Acts=({t})=>t.virtual?<span className="text-xs mut whitespace-nowrap">תיווצר ב-{fdt(FN.cycleRange(FN.cycleKey(t.due)).start).slice(0,5)}</span>:<span className="whitespace-nowrap" onClick={e=>e.stopPropagation()}>{open(t)&&<button className="ico" title={'סימון כ'+FST[kind].paid} aria-label={'סימון כ'+FST[kind].paid} onClick={()=>onPay(t,FN.remainingOf(t),today,'')}><I n="check"/></button>}<button className="ico" aria-label="עריכה" onClick={()=>onEdit(t)}><I n="pen"/></button><button className="ico" aria-label="מחיקה" onClick={()=>onDel(t)}><I n="trash"/></button></span>;
+const Name=({t})=><><span className="font-medium">{cname(t)}</span>{t.recId&&<> <RecTag/></>}{t.virtual&&<> <span className="tag" style={FSTC.expected}>תחזית</span></>}{t.use&&<> <UseTag u={t.use}/></>}{carry(t)&&<> <span className="tag" style={FSTC.late}>התחייבות קודמת</span></>}</>;
 const Due=({t})=>{const n=FN.daysBetween(today,t.due),o=open(t);return <span>{fdt(t.due)}{o&&n<0?<span className="block text-xs fx-late">באיחור {-n} ימים</span>:o&&n<=3?<span className="block text-xs" style={{color:'#8A5A12'}}>{n===0?'היום':'בעוד '+n+' ימים'}</span>:null}</span>};
 return <>
 <div className="hidden md:block scroll"><table className="w-full text-sm fx-tbl"><thead><tr style={{background:'#FBF8F7'}}>
@@ -670,7 +675,7 @@ return <Modal title="ייבוא הוצאות קבועות" onClose={onClose}><p 
 function Finance({fin,setFin,clients,setClients,q,today,req,clearReq}){
 const cur=FN.cycleKey(today);
 const [view,setView]=useState('over'),[sel,setSel]=useState(null),[form,setForm]=useState(null),[detail,setDetail]=useState(null),[confirm,setConfirm]=useState(null),[opening,setOpening]=useState(false),[cycD,setCycD]=useState(null),[csv,setCsv]=useState(null);
-const [impF,setImpF]=useState(false),[ptSel,setPtSel]=useState(-1),[imp,setImp]=useState(null),[impAll,setImpAll]=useState(false),[flt,setFlt]=useState({area:'',cat:'',rt:'',st:'',from:'',to:''}),[sort,setSort]=useState({k:'due',dir:1}),[showRead,setShowRead]=useState(false),[ag,setAg]=useState('');
+const [delRec,setDelRec]=useState(null),[impF,setImpF]=useState(false),[ptSel,setPtSel]=useState(-1),[imp,setImp]=useState(null),[impAll,setImpAll]=useState(false),[flt,setFlt]=useState({area:'',cat:'',rt:'',st:'',from:'',to:''}),[sort,setSort]=useState({k:'due',dir:1}),[showRead,setShowRead]=useState(false),[ag,setAg]=useState('');
 const key=sel||cur;
 useEffect(()=>{if(req){setForm({mode:'tx',kind:req.kind});clearReq()}},[req]);
 useEffect(()=>{setFlt({area:'',cat:'',rt:'',st:'',from:'',to:''})},[view]);
@@ -718,7 +723,12 @@ const onSave=({mode,obj,applyOpen,newClient})=>{obj=ensureClient(obj,newClient);
  setForm(null)};
 const onPay=(t,amount,date,note)=>{if(!(amount>0))return;upTx(t.id,x=>({...x,payments:[...(x.payments||[]),{id:FN.uid('p'),date,amount:Math.min(amount,FN.remainingOf(x)),note:note||''}]}))};
 const onDelPay=t=>p=>setConfirm({title:'מחיקת תשלום',text:`למחוק את התשלום מ-${fdt(p.date)} על סך ${mny(p.amount)}? התנועה תחזור להיות פתוחה בהתאם.`,onYes:()=>upTx(t.id,x=>({...x,payments:x.payments.filter(y=>y!==p&&!(p.id&&y.id===p.id))}))});
-const onDel=t=>setConfirm({title:t.kind==='inc'?'מחיקת הכנסה':'מחיקת הוצאה',text:`למחוק לצמיתות את "${cname(t)}" (${mny(t.amount)}, ${fdt(t.due)}) כולל היסטוריית התשלומים שלה?${t.recId?' תנועה שנוצרה מתבנית חוזרת לא תיווצר מחדש.':''} אם רק לא צפוי תשלום, עדיף לסמן "בוטל".`,onYes:()=>{setFin(d=>({...d,tx:d.tx.filter(x=>x.id!==t.id)}));setDetail(null)}});
+const onDel=t=>{const rr=t.recId&&fin.rec.find(x=>x.id===t.recId);if(rr&&!(rr.end&&rr.end<t.due))return setDelRec({t,r:rr});onDel1(t)};
+const delFollowing=(t,rr)=>{setFin(d=>{const tx=d.tx.filter(x=>x.id!==t.id&&!(x.recId===rr.id&&x.due>=t.due&&!(x.payments||[]).length));
+ if(t.due<=rr.start)return{...d,tx,rec:d.rec.filter(x=>x.id!==rr.id)};return FN.updateRec({...d,tx},{...rr,end:FN.addDays(t.due,-1)},today,false)});setDelRec(null);setDetail(null)};
+const onDel1=t=>setConfirm({title:t.kind==='inc'?'מחיקת הכנסה':'מחיקת הוצאה',text:`למחוק לצמיתות את "${cname(t)}" (${mny(t.amount)}, ${fdt(t.due)}) כולל היסטוריית התשלומים שלה?${t.recId?' תנועה שנוצרה מתבנית חוזרת לא תיווצר מחדש.':''} אם רק לא צפוי תשלום, עדיף לסמן "בוטל".`,onYes:()=>{setFin(d=>({...d,tx:d.tx.filter(x=>x.id!==t.id)}));setDetail(null)}});
+const makeRec=t=>{setFin(d=>{let n=finAddRec(d,{kind:t.kind,area:t.area,name:t.name,clientId:t.clientId??null,contact:t.contact||'',category:t.category||'',use:t.use||'',amount:t.amount,freq:'m',day:+t.due.slice(8,10),start:t.due,end:'',active:true,method:t.method||'',notes:'',projectId:t.projectId},today);
+ const rid=n.rec[n.rec.length-1].id;n={...n,tx:n.tx.map(x=>x.id===t.id?{...x,recId:rid,recKey:rid+'|'+t.due,updatedAt:new Date().toISOString()}:x)};return FN.sync(n,today)})};
 const onCancel=t=>upTx(t.id,x=>({...x,cancelled:!x.cancelled}));
 const recAct={onEdit:r=>setForm({mode:'rec',kind:r.kind,init:r}),
  onToggle:r=>setFin(d=>FN.updateRec(d,{...r,active:!r.active},today,false)),
@@ -730,10 +740,11 @@ const carry=t=>key===cur&&t.due<S.start&&!t.cancelled&&FN.remainingOf(t)>0;
 const ql=q.trim().toLowerCase();
 const rows=(kind,area)=>{let L=fin.tx.filter(t=>t.kind===kind&&t.area===area);
  L=flt.from||flt.to?L.filter(t=>(!flt.from||t.due>=flt.from)&&(!flt.to||t.due<=flt.to)):L.filter(t=>inCycle(t)||carry(t));
+ if(!(flt.from||flt.to)&&S.future)L=L.concat(FN.virtualTx(fin,today,S.end).filter(t=>t.kind===kind&&t.area===area&&inCycle(t)));
  if(flt.st)L=L.filter(t=>FN.statusOf(t,today)===flt.st);if(flt.rt)L=L.filter(t=>flt.rt==='rec'?!!t.recId:!t.recId);if(flt.cat)L=L.filter(t=>(t.category||'')===flt.cat);
  if(ql)L=L.filter(t=>[cname(t),t.name,t.category,t.notes,t.contact,t.method].join(' ').toLowerCase().includes(ql));
  return L.sort((a,b)=>(sort.k==='amount'?a.amount-b.amount:a.due.localeCompare(b.due))*sort.dir||(a.createdAt||'').localeCompare(b.createdAt||''))};
-const openTx=t=>setDetail(t.id);
+const openTx=t=>{if(t.virtual){const rr=fin.rec.find(x=>x.id===t.recId);if(rr)recAct.onEdit(rr)}else setDetail(t.id)};
 const L={today,cname,carry,onOpen:openTx,onPay,onEdit:t=>setForm({mode:'tx',kind:t.kind,init:t}),onDel,sort,setSort};
 const cycLabel=key===cur?'תקופת המעקב הנוכחית':key<cur?'תקופה קודמת':'תקופה עתידית';
 const left=FN.daysBetween(today,S.end);
@@ -745,7 +756,7 @@ const exportCsv=kind=>{const R=Object.keys(FAREA[kind]).flatMap(a=>rows(kind,a))
 const CycleBar=()=><div className="card fx-cyc mb-4"><button className="ico" aria-label="התקופה הקודמת" onClick={()=>setSel(FN.shiftCycle(key,-1)===cur?null:FN.shiftCycle(key,-1))}><I n="chevR" s={20}/></button>
 <div className="flex-1 text-center min-w-0"><div className="fx-k">{cycLabel}</div><div className="serif text-lg">מנקודת האיפוס <span dir="ltr" style={{unicodeBidi:'isolate'}}>{FN.fmtRange(key)}</span></div><div className="text-xs mut">נקודת האיפוס הבאה: <span dir="ltr" style={{unicodeBidi:'isolate'}}>{FN.fmtNext(key)}</span>{key===cur&&<> · {`בעוד ${left+1} ${left===0?'יום':'ימים'}`}</>}</div>
 {key!==cur&&<button className="tag" style={{cursor:'pointer',marginTop:4}} onClick={()=>setSel(null)}>חזרה לתקופה הנוכחית</button>}
-{S.future&&<div className="text-xs mut mt-1">תשלומים חוזרים נוצרים אוטומטית בנקודת האיפוס שבה התקופה נפתחת.</div>}</div>
+{S.future&&<div className="text-xs mut mt-1">הוצאות והכנסות קבועות מוצגות כ״תחזית״ ונכללות בסיכומים. הרשומה שלהן נוצרת אוטומטית בנקודת האיפוס.</div>}</div>
 <button className="ico" aria-label="התקופה הבאה" onClick={()=>setSel(FN.shiftCycle(key,1)===cur?null:FN.shiftCycle(key,1))}><I n="chevL" s={20}/></button></div>;
 
 const Filters=({kind})=>{const cats=[...new Set(fin.tx.filter(t=>t.kind===kind&&t.category).map(t=>t.category))].sort();const st=FST[kind];return <div className="card mb-4 fx-flt" style={{padding:12}}>
@@ -837,12 +848,18 @@ return <div>
 {view!=='hist'&&view!=='alerts'&&CycleBar()}
 {view==='over'&&Overview()}{view==='inc'&&KindView({kind:'inc'})}{view==='exp'&&KindView({kind:'exp'})}{view==='hist'&&History()}{view==='alerts'&&Alerts()}
 {form&&<EntryForm mode={form.mode} kind={form.kind} init={form.init} clients={clients} fin={fin} today={today} onSave={onSave} onClose={()=>setForm(null)}/>}
-{dt&&!form&&<TxDetail key={dt.id+(dt.payments||[]).length} t={dt} fin={fin} today={today} clients={clients} onClose={()=>setDetail(null)} onEdit={t=>setForm({mode:'tx',kind:t.kind,init:t})} onDel={onDel} onPay={onPay} onDelPay={p=>onDelPay(dt)(p)} onCancel={onCancel} onOpenRec={r=>{setDetail(null);recAct.onEdit(r)}}/>}
+{dt&&!form&&<TxDetail key={dt.id+(dt.payments||[]).length} t={dt} fin={fin} today={today} clients={clients} onClose={()=>setDetail(null)} onEdit={t=>setForm({mode:'tx',kind:t.kind,init:t})} onDel={onDel} onPay={onPay} onDelPay={p=>onDelPay(dt)(p)} onCancel={onCancel} onOpenRec={r=>{setDetail(null);recAct.onEdit(r)}} onMakeRec={makeRec}/>}
 {opening&&<OpeningForm S={S} onSave={v=>{setFin(d=>{const open={...d.open};if(v==null)delete open[key];else open[key]=v;return{...d,open}});setOpening(false)}} onClose={()=>setOpening(false)}/>}
 {cycD&&CycleDetail({k:cycD})}
 {imp&&(()=>{const {c,p}=imp,g=guessInc(p.name+' '+(c.pkg||''),p.ptype);return <ClientIncomeForm title="הוספה להכנסות" intro={'פרויקט: '+p.name} name={c.name} amount={Math.round(+p.amount*100)} defaults={{...g,paid:p.paid}} today={today}
  onSave={res=>{setFin(d=>applyClientIncome(d,res,{clientId:c.id,name:c.name,projectId:p.id},today));if(res.paidAny&&!p.paid)setClients(cs=>cs.map(x=>x.id===c.id?{...x,projects:x.projects.map(y=>y.id===p.id?{...y,paid:true}:y)}:x));setImp(null)}} onClose={()=>setImp(null)}/>})()}
 {impF&&<ImportForm fin={fin} today={today} onClose={()=>setImpF(false)} onImport={(list,markPaid)=>{setFin(d=>importRecs(d,list,today,markPaid));setImpF(false);setView('exp')}}/>}
+{delRec&&<Modal title={delRec.t.kind==='inc'?'מחיקת הכנסה קבועה':'מחיקת הוצאה קבועה'} onClose={()=>setDelRec(null)}>
+<p className="text-sm mb-1 font-medium">{cname(delRec.t)} · {mny(delRec.t.amount)} · {fdt(delRec.t.due)}</p><p className="text-sm mut mb-4" style={{lineHeight:1.6}}>זה תשלום קבוע שחוזר כל חודש. מה למחוק? התשלומים הקודמים יישארו בהיסטוריה בכל מקרה.</p>
+<div className="flex flex-col gap-2"><button className="btn ghost justify-center" onClick={()=>{setFin(d=>({...d,tx:d.tx.filter(x=>x.id!==delRec.t.id)}));setDelRec(null);setDetail(null)}}>רק את התשלום הזה</button>
+<button className="btn justify-center" style={{background:'#B5483F',color:'#fff'}} onClick={()=>delFollowing(delRec.t,delRec.r)}><I n="trash" s={14}/> את התשלום הזה ואת כל התשלומים הבאים</button>
+<button className="btn ghost justify-center" onClick={()=>setDelRec(null)}>ביטול</button></div>
+<p className="text-xs mut mt-3" style={{lineHeight:1.5}}>"כל הבאים" מפסיק את התבנית הקבועה מהתאריך הזה. תשלומים עתידיים שכבר סומנו כשולמו לא יימחקו.</p></Modal>}
 {confirm&&<Confirm {...confirm} onClose={()=>setConfirm(null)}/>}
 {csv&&<CsvModal title="ייצוא תנועות" text={csv} onClose={()=>setCsv(null)}/>}</div>}
 
