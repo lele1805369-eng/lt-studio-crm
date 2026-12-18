@@ -219,7 +219,7 @@ g.LTFin={TZ:TZ,virtualTx:virtualTx,incomeOutlook:incomeOutlook,todayIL:todayIL,a
 </script>
 <script type="text/babel">
 const {useState,useEffect,useMemo}=React;
-const P={plus:"M5 12h14M12 5v14",search:"M21 21l-4.3-4.3M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",grid:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",funnel:"M22 3H2l8 9.5V19l4 2v-8.5z",pen:"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z",trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",wallet:"M20 7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h15V7M16 14h.01",repeat:"M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3",chevR:"M9 18l6-6-6-6",chevL:"M15 18l-6-6 6-6"};
+const P={plus:"M5 12h14M12 5v14",search:"M21 21l-4.3-4.3M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",dl:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",grid:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",funnel:"M22 3H2l8 9.5V19l4 2v-8.5z",pen:"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z",trash:"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",cal:"M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",wallet:"M20 7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h15V7M16 14h.01",repeat:"M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3",chevR:"M9 18l6-6-6-6",chevL:"M15 18l-6-6 6-6",swap:"M7 16V4M3 8l4-4 4 4M17 8v12M21 16l-4 4-4-4"};
 const I=({n,s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]}/></svg>;
 const iso=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
 const TODAY=iso(0);
@@ -863,6 +863,51 @@ return <div>
 {confirm&&<Confirm {...confirm} onClose={()=>setConfirm(null)}/>}
 {csv&&<CsvModal title="ייצוא תנועות" text={csv} onClose={()=>setCsv(null)}/>}</div>}
 
+/* העברת נתונים בין מכשירים/דפדפנים בקוד (LTALL1:...). אין שרת – הנתונים עוברים רק דרך הקוד שהמשתמשת מעתיקה ומדביקה */
+const XFER='LTALL1:',XFERZ='LTALL1Z:';
+const b64u=u8=>{let b='';for(let i=0;i<u8.length;i+=0x8000)b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const pipeBytes=async(u8,Stream,fmt)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream(fmt))).arrayBuffer());
+const makeXfer=async o=>{const raw=new TextEncoder().encode(JSON.stringify(o));
+ if(typeof CompressionStream!=='undefined'){try{return XFERZ+b64u(await pipeBytes(raw,CompressionStream,'gzip'))}catch(e){}}return XFER+b64u(raw)};
+const readXfer=async code=>{const s=String(code||'').replace(/\s+/g,'');let bytes;
+ if(s.startsWith(XFERZ)){if(typeof DecompressionStream==='undefined')throw 'הדפדפן הזה לא יכול לפתוח את הקוד. עדכני את הדפדפן ונסי שוב.';
+  try{bytes=await pipeBytes(unb64u(s.slice(XFERZ.length)),DecompressionStream,'gzip')}catch(e){throw 'לא הצלחתי לקרוא את הקוד. ודאי שהעתקת אותו במלואו.'}}
+ else if(s.startsWith(XFER)){try{bytes=unb64u(s.slice(XFER.length))}catch(e){throw 'לא הצלחתי לקרוא את הקוד. ודאי שהעתקת אותו במלואו.'}}
+ else throw 'הקוד צריך להתחיל ב-LTALL1';
+ let o;try{o=JSON.parse(new TextDecoder().decode(bytes))}catch(e){throw 'לא הצלחתי לקרוא את הקוד. ודאי שהעתקת אותו במלואו.'}
+ if(!o||o.app!=='lt-studio'||!Array.isArray(o.leads)||!Array.isArray(o.clients)||!Array.isArray(o.rev)||!o.fin||typeof o.fin!=='object')throw 'הקוד לא מכיל נתונים של המערכת';
+ return{leads:o.leads,clients:o.clients,rev:o.rev,fin:FN.normalize(o.fin),at:o.at||''}};
+const xferCounts=d=>[['לידים',d.leads.length],['לקוחות',d.clients.length],['הכנסות',d.fin.tx.filter(t=>t.kind==='inc').length],['הוצאות',d.fin.tx.filter(t=>t.kind==='exp').length],['הכנסות והוצאות קבועות',d.fin.rec.length]];
+function TransferModal({data,onApply,onClose}){
+const [tab,setTab]=useState('out'),[code,setCode]=useState(''),[err,setErr]=useState(''),[copied,setCopied]=useState(false),[inp,setInp]=useState(''),[parsed,setParsed]=useState(null),[perr,setPerr]=useState(''),[sure,setSure]=useState(false);
+const [backup,setBackup]=useState(()=>{try{return JSON.parse(localStorage.getItem('lt2_backup')||'null')}catch(e){return null}});
+useEffect(()=>{let live=true;makeXfer({app:'lt-studio',v:1,at:new Date().toISOString(),...data}).then(c=>live&&setCode(c)).catch(()=>live&&setErr('לא הצלחתי ליצור קוד.'));return()=>{live=false}},[]);
+useEffect(()=>{let live=true;setParsed(null);setPerr('');setSure(false);if(!inp.trim())return;readXfer(inp).then(d=>live&&setParsed(d)).catch(e=>live&&setPerr(typeof e==='string'?e:'לא הצלחתי לקרוא את הקוד.'));return()=>{live=false}},[inp]);
+const copy=()=>{try{navigator.clipboard.writeText(code).then(()=>setCopied(true),()=>{})}catch(e){}};
+const share=()=>{try{navigator.share({text:code}).catch(()=>{})}catch(e){}};
+const here=xferCounts(data);
+const apply=d=>{try{localStorage.setItem('lt2_backup',JSON.stringify({at:new Date().toISOString(),...data}))}catch(e){}onApply(d)};
+const Counts=({c})=><div className="cream mb-3">{c.map(([l,n])=><div key={l} className="fx-row text-sm"><span>{l}</span><span className="font-medium">{n}</span></div>)}</div>;
+return <Modal title="העברת נתונים" onClose={onClose}>
+<p className="text-sm mut mb-3" style={{lineHeight:1.6}}>הנתונים נשמרים רק בדפדפן שבו הוכנסו: ספארי, האפליקציה במסך הבית והמחשב שומרים כל אחד בנפרד. כאן אפשר להעביר את כל הנתונים ממקום למקום בעזרת קוד.</p>
+<div className="flex gap-2 mb-4" role="tablist"><button role="tab" aria-selected={tab==='out'} className={'btn flex-1 justify-center '+(tab==='out'?'':'ghost')} onClick={()=>setTab('out')}>שליחה מכאן</button><button role="tab" aria-selected={tab==='in'} className={'btn flex-1 justify-center '+(tab==='in'?'':'ghost')} onClick={()=>setTab('in')}>קבלה לכאן</button></div>
+{tab==='out'?<>
+<p className="text-sm mb-2">הנתונים שיש כאן:</p><Counts c={here}/>
+<p className="text-sm mut mb-2" style={{lineHeight:1.6}}>מעתיקים את הקוד, פותחים את המערכת במקום השני, לוחצים שם "העברת נתונים" ← "קבלה לכאן" ומדביקים.</p>
+{err?<div className="text-xs mb-2" style={{color:'#A03E35'}}>{err}</div>:<textarea readOnly rows="3" className="inp mb-2" dir="ltr" style={{fontSize:11}} value={code||'…'} onFocus={e=>e.target.select()} aria-label="קוד העברה"/>}
+<div className="flex gap-2"><button className="btn flex-1 justify-center" disabled={!code} onClick={copy}>{copied?'הקוד הועתק ✓':'העתקת הקוד'}</button>{typeof navigator!=='undefined'&&navigator.share&&<button className="btn ghost justify-center" disabled={!code} onClick={share}>שיתוף</button>}</div>
+<p className="text-xs mut mt-2" style={{lineHeight:1.5}}>הקוד מכיל את כל הנתונים שלך. שלחי אותו רק לעצמך.</p></>:<>
+<textarea rows="3" className="inp mb-2" dir="ltr" style={{fontSize:11}} placeholder="LTALL1..." value={inp} onChange={e=>setInp(e.target.value)} aria-label="הדבקת קוד העברה"/>
+{perr&&<div className="text-xs mb-2" style={{color:'#A03E35'}}>{perr}</div>}
+{parsed&&<><p className="text-sm mb-2">בקוד{parsed.at?' (מ-'+new Date(parsed.at).toLocaleDateString('he-IL')+')':''}:</p><Counts c={xferCounts(parsed)}/>
+<div className="text-sm mb-3 p-3" style={{background:'#FBEDEA',borderRadius:12,lineHeight:1.6}}>הנתונים מהקוד יחליפו את כל מה שיש כאן עכשיו ({here.map(([l,n])=>n+' '+l).join(', ')}). עותק של הנתונים הנוכחיים יישמר, ואפשר יהיה לשחזר אותו מהחלון הזה.</div>
+<label className="flex items-start gap-2 text-sm mb-3"><input type="checkbox" checked={sure} onChange={e=>setSure(e.target.checked)} style={{accentColor:'#D29A94',marginTop:4}}/><span>הבנתי, להחליף את הנתונים כאן</span></label>
+<button className="btn w-full justify-center" disabled={!sure} onClick={()=>apply(parsed)}>העברת הנתונים לכאן</button></>}
+{backup&&!parsed&&<div className="mt-4 pt-3" style={{borderTop:'1px solid rgba(58,50,48,.08)'}}><p className="text-xs mut mb-2">נשמר עותק של הנתונים שהיו כאן לפני ההעברה האחרונה ({new Date(backup.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}).</p>
+<button className="btn ghost w-full justify-center" onClick={()=>{try{apply({leads:backup.leads||[],clients:backup.clients||[],rev:backup.rev||[],fin:FN.normalize(backup.fin||{})})}catch(e){}}}>שחזור הנתונים שהיו כאן לפני ההעברה</button></div>}</>}
+</Modal>}
+
 function App(){
 const [tab,setTab]=useState('dash'),[q,setQ]=useState(''),[f,setF]=useState(''),[nw,setNw]=useState(null),[menu,setMenu]=useState(false);
 const [leads,setLeads]=useState(()=>load('lt2_leads',()=>[]));
@@ -878,7 +923,8 @@ useEffect(()=>{const n=FN.sync(fin,finToday);if(n!==fin)setFin(n)},[fin,finToday
 useEffect(()=>{const h=e=>{if(e.key==='lt2_fin'&&e.newValue){try{setFin(FN.normalize(JSON.parse(e.newValue)))}catch(x){}}};window.addEventListener('storage',h);return()=>window.removeEventListener('storage',h)},[]);
 const finUnread=useMemo(()=>FN.alerts(fin,finToday).filter(a=>!a.read).length,[fin,finToday]);
 const go=k=>{setTab(k);setQ('');setF('')};
-const [convL,setConvL]=useState(null);
+const [convL,setConvL]=useState(null),[xfer,setXfer]=useState(false),[xferMsg,setXferMsg]=useState('');
+const applyXfer=d=>{setLeads(d.leads);setClients(migrate(d.clients));setRev(d.rev);setFin(d.fin);setXfer(false);setXferMsg('הנתונים הועברו בהצלחה');setTimeout(()=>setXferMsg(''),4000)};
 const toClient=l=>setConvL(l);
 const doConvert=(l,res)=>{const cid=nid(),pid=nid();setConvL(null);if(res)setFin(d=>applyClientIncome(d,res,{clientId:cid,name:l.name,projectId:pid},finToday));setClients(c=>[...c,{id:cid,name:l.name,contact:l.contact||'',pkg:prodLabel(l),renew:'',projects:[{id:pid,name:prodLabel(l)||'פרויקט חדש',status:ACT[0],amount:res?res.amount/100:+l.value||0,paid:!!(res&&res.paidAny),due:'',done:false,doneDate:'',tasks:[]}]}]);setLeads(ls=>ls.map(x=>x.id===l.id?{...x,status:LS[4],converted:true,follow:''}:x));go('clients')};
 const openL=leads.filter(l=>l.status!==LS[4]&&l.status!==LS[5]).length;
@@ -898,9 +944,12 @@ return <div className="md:flex min-h-screen w-full" style={{maxWidth:'100vw',ove
 <div className="flex-1 min-w-0 w-full"><div className="top"><div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-8 py-3">
 <div><div className="font-medium">{greet}</div><div className="text-xs mut">{date}</div></div>
 <div className="flex flex-wrap gap-2 items-center"><div className="relative"><span className="absolute top-2.5 right-3 mut"><I n="search" s={15}/></span><input className="inp" style={{paddingRight:34,width:220,maxWidth:'100%'}} placeholder="חיפוש מהיר" value={q} onChange={onSearch}/></div>
-{fopts.length>0&&<select className="inp" style={{width:'auto'}} value={f} onChange={e=>setF(e.target.value)}><option value="">סינון: הכול</option>{fopts.map(x=><option key={x}>{x}</option>)}</select>}</div></div></div>
+{fopts.length>0&&<select className="inp" style={{width:'auto'}} value={f} onChange={e=>setF(e.target.value)}><option value="">סינון: הכול</option>{fopts.map(x=><option key={x}>{x}</option>)}</select>}
+<button className="btn ghost" style={{padding:'8px 12px'}} onClick={()=>setXfer(true)}><I n="swap" s={15}/> העברת נתונים</button></div></div></div>
 <main className="px-4 md:px-8 pb-12 pt-6 max-w-6xl mx-auto w-full min-w-0"><h1 className="serif text-2xl mb-5">{T.find(t=>t[0]===tab)[1]}</h1>
 {tab==='dash'?<Dashboard leads={leads} clients={clients} rev={rev} setRev={setRev}/>:tab==='leads'?<Leads leads={leads} setLeads={setLeads} toClient={toClient} q={q} f={f}/>:tab==='fin'?<Finance fin={fin} setFin={setFin} clients={clients} setClients={setClients} q={q} today={finToday} req={finReq} clearReq={()=>setFinReq(null)}/>:<Clients clients={clients} setClients={setClients} q={q} f={f}/>}</main></div>
+{xfer&&<TransferModal data={{leads,clients,rev,fin}} onApply={applyXfer} onClose={()=>setXfer(false)}/>}
+{xferMsg&&<div role="status" className="fixed z-50 text-sm" style={{bottom:20,left:'50%',transform:'translateX(-50%)',background:'#3A3230',color:'#fff',padding:'10px 18px',borderRadius:12}}>{xferMsg}</div>}
 {convL&&<ClientIncomeForm title={'הפיכה ללקוחה: '+convL.name} intro="מתי התשלום, והאם זה תשלום חד-פעמי או ריטיינר חודשי? כך ההכנסה תיכנס ל״הכנסות והוצאות״, וריטיינר ייווצר אוטומטית בכל חודש." name={convL.name} amount={Math.round((+convL.value||0)*100)} defaults={guessInc(prodLabel(convL),'')} allowSkip today={finToday} onSave={res=>doConvert(convL,res)} onClose={()=>setConvL(null)}/>}
 {nw==='lead'&&<LeadForm onSave={v=>{setLeads([...leads,{...v,id:nid()}]);setNw(null);go('leads')}} onClose={()=>setNw(null)}/>}
 {nw==='client'&&<ClientForm onSave={v=>{setClients([...clients,{...v,id:nid(),projects:[]}]);setNw(null);go('clients')}} onClose={()=>setNw(null)}/>}
